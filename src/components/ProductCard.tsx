@@ -16,7 +16,6 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const isDealer = !!user && profile?.role === "dealer" && profile?.is_approved;
 
   const wishlisted = isInWishlist(product.id);
-  const hasMultipleImages = product.images && product.images.length > 1;
 
   const activePrice =
     isDealer && product.dealerPrice != null
@@ -51,20 +50,9 @@ const ProductCard = ({ product }: ProductCardProps) => {
             width="400"
             height="400"
             decoding="async"
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${hasMultipleImages ? "group-hover:opacity-0" : "group-hover:scale-105 transition-transform"}`}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
           />
-          {hasMultipleImages && (
-            <img
-              src={product.images[1]}
-              alt={`${product.name} alternate`}
-              width="400"
-              height="400"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
-          )}
 
           <button
             onClick={(e) => {
@@ -81,7 +69,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </div>
 
         <div className="p-3">
-          <h3 className="text-[15px] font-medium text-foreground truncate mb-1.5">
+          <h3 className="text-[15px] font-medium text-foreground truncate mb-1.5 uppercase">
             {product.name}
           </h3>
 

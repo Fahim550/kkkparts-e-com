@@ -11,6 +11,10 @@ import {
   Zap,
   MessageCircle,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  X,
 } from "lucide-react";
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { useProductVariations } from "@/hooks/useProductVariations";
@@ -18,6 +22,7 @@ import { useCart } from "@/context/CartContext";
 import { useFacebookTracking } from "@/hooks/useFacebookTracking";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { resolveProductImages } from "@/lib/product-images";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -43,11 +48,12 @@ const ProductPage = () => {
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const allProducts = useMemo(
     () =>
       dbProducts.map((p: any) => {
-        const imageUrl = p.image_url || p.image || "/placeholder.svg";
+        const { image: imageUrl, images } = resolveProductImages(p, "/placeholder.svg");
         return {
           id: p.id,
           name: p.name,
@@ -61,7 +67,7 @@ const ProductPage = () => {
           category: (p.category?.slug || p.categories?.slug || p.category) as any,
           image: imageUrl,
           stock: p.stock || 0,
-          images: p.image_url ? [p.image_url] : (p.images || [imageUrl]),
+          images,
           sizes: p.sizes || [],
           colors: p.colors || [],
           description: p.description || "",
@@ -76,6 +82,11 @@ const ProductPage = () => {
   );
 
   const product = allProducts.find((p) => p.id === id);
+
+  useEffect(() => {
+    setSelectedImage(0);
+    setIsLightboxOpen(false);
+  }, [id]);
 
   // Auto-select when only one size or color option
   useEffect(() => {
@@ -145,6 +156,13 @@ const ProductPage = () => {
 
   const galleryImages =
     product.images.length > 0 ? product.images : [product.image];
+  const activeImageIndex =
+    selectedImage >= 0 && selectedImage < galleryImages.length ? selectedImage : 0;
+  const hasMultipleImages = galleryImages.length > 1;
+  const handlePrevImage = () =>
+    setSelectedImage((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+  const handleNextImage = () =>
+    setSelectedImage((prev) => (prev + 1) % galleryImages.length);
   const related = allProducts
     .filter((p) => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
@@ -229,25 +247,61 @@ const ProductPage = () => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="w-full bg-gray-50/50 p-6 md:p-10 rounded-lg border border-gray-100 mb-4 flex items-center justify-center"
+                className="relative group w-full bg-gray-50/50 p-6 md:p-10 rounded-lg border border-gray-100 mb-4 flex items-center justify-center overflow-hidden"
               >
                 <img
-                  src={galleryImages[selectedImage]}
-                  alt={product.name}
-                  className="w-full h-auto max-h-[60vh] object-contain mix-blend-multiply"
+                  key={galleryImages[activeImageIndex]}
+                  src={galleryImages[activeImageIndex]}
+                  alt={`${product.name} - image ${activeImageIndex + 1}`}
+                  onClick={() => setIsLightboxOpen(true)}
+                  className="w-full h-auto max-h-[60vh] object-contain mix-blend-multiply cursor-zoom-in transition-transform duration-300"
                 />
+
+                <button
+                  type="button"
+                  onClick={() => setIsLightboxOpen(true)}
+                  aria-label="Zoom image"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm border border-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+
+                {hasMultipleImages && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrevImage}
+                      aria-label="Previous image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextImage}
+                      aria-label="Next image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center text-gray-700 hover:text-gray-900 transition-all"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                    <span className="absolute bottom-3 right-3 bg-black/60 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+                      {activeImageIndex + 1} / {galleryImages.length}
+                    </span>
+                  </>
+                )}
               </motion.div>
-              {galleryImages.length > 1 && (
+              {hasMultipleImages && (
                 <div className="flex gap-3 overflow-x-auto pb-4 w-full max-w-full hide-scrollbar snap-x snap-mandatory px-1">
                   {galleryImages.map((img, i) => (
                     <button
-                      key={i}
+                      key={`${img}-${i}`}
+                      type="button"
                       onClick={() => setSelectedImage(i)}
-                      className={`w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-md overflow-hidden border transition-all snap-center p-2 bg-white ${selectedImage === i ? "border-neon shadow-sm ring-1 ring-neon/20" : "border-gray-200 hover:border-neon/50"}`}
+                      className={`w-20 h-20 md:w-24 md:h-24 shrink-0 rounded-md overflow-hidden border transition-all snap-center p-2 bg-white ${activeImageIndex === i ? "border-neon shadow-sm ring-2 ring-neon/30" : "border-gray-200 hover:border-neon/50"}`}
                     >
                       <img
                         src={img}
-                        alt=""
+                        alt={`${product.name} thumbnail ${i + 1}`}
                         className="w-full h-full object-contain mix-blend-multiply"
                       />
                     </button>
@@ -463,6 +517,80 @@ const ProductPage = () => {
       </div>
       <FakePurchaseNotification productNames={productNames} />
       <Footer />
+
+      {isLightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+          onClick={() => setIsLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(false)}
+            aria-label="Close gallery preview"
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div
+            className="relative max-w-4xl w-full flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={galleryImages[activeImageIndex]}
+              alt={`${product.name} - full view ${activeImageIndex + 1}`}
+              className="max-h-[78vh] w-auto max-w-full object-contain rounded-lg bg-white p-2"
+            />
+
+            {hasMultipleImages && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePrevImage}
+                  aria-label="Previous image"
+                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNextImage}
+                  aria-label="Next image"
+                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {hasMultipleImages && (
+            <div
+              className="flex gap-2 mt-4 overflow-x-auto max-w-full px-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {galleryImages.map((img, i) => (
+                <button
+                  key={`lb-${img}-${i}`}
+                  type="button"
+                  onClick={() => setSelectedImage(i)}
+                  className={`w-14 h-14 shrink-0 rounded-md overflow-hidden border-2 bg-white p-1 transition-all ${
+                    activeImageIndex === i
+                      ? "border-neon ring-2 ring-neon/50"
+                      : "border-white/30 opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt={`${product.name} gallery ${i + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

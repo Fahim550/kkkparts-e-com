@@ -46,6 +46,7 @@ export const ProductSchema = z.object({
     (val) => (val === "" || val === undefined ? null : val),
     z.string().nullable().optional()
   ),
+  images: z.array(z.string()).default([]).optional(),
   price: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || Number.isNaN(Number(val)) ? undefined : Number(val)),
     z.number({ required_error: "Price is required", invalid_type_error: "Price must be a valid number" })

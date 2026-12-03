@@ -1230,6 +1230,7 @@ export type Database = {
           has_variants: boolean | null;
           id: string;
           image_url: string | null;
+          images: string[] | null;
           is_active: boolean | null;
           item_code: string;
           name: string;
@@ -1248,6 +1249,7 @@ export type Database = {
           has_variants?: boolean | null;
           id?: string;
           image_url?: string | null;
+          images?: string[] | null;
           is_active?: boolean | null;
           item_code: string;
           name: string;
@@ -1266,6 +1268,7 @@ export type Database = {
           has_variants?: boolean | null;
           id?: string;
           image_url?: string | null;
+          images?: string[] | null;
           is_active?: boolean | null;
           item_code?: string;
           name?: string;

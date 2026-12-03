@@ -85,7 +85,7 @@ const OfferProductCard = ({ product }: OfferProductCardProps) => {
 
           <Link to={`/product/${product.id}`} className="block">
             {/* Title & Brand */}
-            <h3 className="text-base sm:text-lg font-bold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
+            <h3 className="text-base sm:text-lg font-bold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors uppercase">
               {product.name}
             </h3>
             <p className="text-[12px] text-muted-foreground mt-1 uppercase tracking-wider font-medium">

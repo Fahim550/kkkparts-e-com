@@ -22,8 +22,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { uploadProductImage } from "@/lib/image-upload";
+import { buildProductGalleryList } from "@/lib/product-images";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImageIcon, Loader2, Package, Plus, Trash2, Upload, X } from "lucide-react";
+import { ImageIcon, Loader2, Package, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -188,10 +189,10 @@ export default function ProductFormModal({
     formState: { errors },
   } = useForm<ProductFormData>({
     resolver: zodResolver(ProductSchema),
-    defaultValues: { is_active: true, has_variants: false },
+    defaultValues: { is_active: true, has_variants: false, images: [] },
   });
 
-  const imageUrl = watch("image_url");
+  const galleryImages = watch("images") || [];
   const watchedOriginalPrice = watch("original_price");
 
   useEffect(() => {
@@ -215,10 +216,16 @@ export default function ProductFormModal({
 
   useEffect(() => {
     if (product) {
+      const existingImages = buildProductGalleryList(
+        product.image_url,
+        (product as any).images,
+        (product as any).image
+      );
       setValue("name", product.name);
       setValue("item_code", product.item_code);
       setValue("description", product.description || "");
-      setValue("image_url", product.image_url || "");
+      setValue("image_url", existingImages[0] || "");
+      setValue("images", existingImages);
       setValue("price", (product as any).price ?? 0);
       setValue("original_price", (product as any).original_price ?? undefined);
       setValue("dealer_price", (product as any).dealer_price ?? undefined);
@@ -232,7 +239,7 @@ export default function ProductFormModal({
       setValue("is_trending", (product as any).is_trending ?? false);
       setValue("is_new", (product as any).is_new ?? false);
     } else {
-      reset({ is_active: true, has_variants: false, image_url: "", is_offer: false, is_trending: false, is_new: false });
+      reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: false });
       if (isOpen) {
         setShowOpeningStock(false);
         setSupplierId("");
@@ -246,34 +253,76 @@ export default function ProductFormModal({
   }, [product, isOpen, reset, setValue, warehouseId]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     try {
       setIsUploading(true);
-      const url = await uploadProductImage(file);
-      setValue("image_url", url);
-      toast.success("Product image uploaded successfully");
+      const results = await Promise.allSettled(
+        files.map((file) => uploadProductImage(file))
+      );
+      const uploadedUrls: string[] = [];
+      let failedCount = 0;
+
+      for (const res of results) {
+        if (res.status === "fulfilled") {
+          uploadedUrls.push(res.value);
+        } else {
+          failedCount++;
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        const nextImages = buildProductGalleryList(undefined, [
+          ...galleryImages,
+          ...uploadedUrls,
+        ]);
+        setValue("images", nextImages);
+        setValue("image_url", nextImages[0] || "");
+        toast.success(
+          uploadedUrls.length === 1
+            ? "1 image uploaded successfully"
+            : `${uploadedUrls.length} images uploaded successfully`
+        );
+      }
+
+      if (failedCount > 0) {
+        toast.error(`${failedCount} image(s) failed to upload`);
+      }
     } catch (error: any) {
-      toast.error(error.message || "Failed to upload product image");
+      toast.error(error.message || "Failed to upload product images");
     } finally {
+      e.target.value = "";
       setIsUploading(false);
     }
   };
 
-  const handleRemoveImage = () => {
-    setValue("image_url", "");
+  const handleRemoveImage = (urlToRemove: string) => {
+    const nextImages = galleryImages.filter((url) => url !== urlToRemove);
+    setValue("images", nextImages);
+    setValue("image_url", nextImages[0] || "");
+  };
+
+  const handleSetCoverImage = (coverUrl: string) => {
+    const nextImages = [
+      coverUrl,
+      ...galleryImages.filter((url) => url !== coverUrl),
+    ];
+    setValue("images", nextImages);
+    setValue("image_url", nextImages[0] || "");
   };
 
   const onSubmit = async (data: ProductFormData) => {
     try {
+      const cleanedImages = buildProductGalleryList(data.image_url, data.images);
       const payload: ProductFormData = {
         ...data,
         item_code: data.item_code.trim(),
         name: data.name.trim(),
         brand_id: data.brand_id ? data.brand_id : null,
         description: data.description?.trim() || null,
-        image_url: data.image_url || null,
+        image_url: cleanedImages[0] || null,
+        images: cleanedImages,
         price: Number(data.price),
         original_price: Number(data.original_price),
         dealer_price: Number(data.dealer_price),
@@ -541,57 +590,119 @@ export default function ProductFormModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2 pb-6">
-          <div className="space-y-2">
-            <Label>Product Image</Label>
-            <div className="flex items-center gap-4">
-              <div className="relative w-24 h-24 rounded-lg border border-border bg-accent/30 flex items-center justify-center overflow-hidden shrink-0">
-                {imageUrl ? (
-                  <>
-                    <img
-                      src={imageUrl}
-                      alt="Product Preview"
-                      className="w-full h-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 hover:bg-black/80 transition-colors"
-                      title="Remove image"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  <ImageIcon className="w-8 h-8 text-muted-foreground/50" />
-                )}
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Label
-                    htmlFor="product-image-upload"
-                    className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-md border border-input bg-background hover:bg-accent text-sm font-medium transition-colors"
-                  >
-                    {isUploading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Upload className="w-4 h-4" />
-                    )}
-                    {isUploading ? "Uploading..." : "Upload Image"}
-                  </Label>
-                  <input
-                    id="product-image-upload"
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleImageUpload}
-                    disabled={isUploading}
-                  />
-                </div>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Label>Product Images (Card + Details Gallery)</Label>
                 <p className="text-xs text-muted-foreground">
-                  PNG, JPG, WEBP up to 5MB.
+                  The first image shows on the product card; all images show in the product details gallery.
                 </p>
               </div>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="product-image-upload"
+                  className="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-input bg-background hover:bg-accent text-xs font-medium transition-colors"
+                >
+                  {isUploading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  {isUploading
+                    ? "Uploading..."
+                    : galleryImages.length > 0
+                      ? "Add More Images"
+                      : "Upload Images"}
+                </Label>
+                <input
+                  id="product-image-upload"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleImageUpload}
+                  disabled={isUploading}
+                />
+              </div>
             </div>
+
+            {galleryImages.length > 0 ? (
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+                {galleryImages.map((url, idx) => {
+                  const isCover = idx === 0;
+                  return (
+                    <div
+                      key={url}
+                      className={`group relative aspect-square rounded-lg border bg-accent/30 overflow-hidden ${
+                        isCover
+                          ? "border-primary ring-2 ring-primary/20"
+                          : "border-border"
+                      }`}
+                    >
+                      <img
+                        src={url}
+                        alt={`Product image ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {isCover ? (
+                        <span className="absolute top-1.5 left-1.5 bg-primary text-primary-foreground text-[10px] font-semibold px-1.5 py-0.5 rounded shadow-sm flex items-center gap-1">
+                          <Star className="w-2.5 h-2.5 fill-current" /> Card
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSetCoverImage(url)}
+                          className="absolute bottom-1.5 left-1.5 right-1.5 bg-black/70 text-white text-[10px] font-medium py-0.5 px-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/90 text-center"
+                          title="Use as primary product card image"
+                        >
+                          Set Card Cover
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(url)}
+                        className="absolute top-1.5 right-1.5 bg-black/65 text-white rounded-full p-1 hover:bg-destructive transition-colors"
+                        title="Remove image"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+                <Label
+                  htmlFor="product-image-upload"
+                  className="cursor-pointer aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary/60 bg-muted/20 hover:bg-muted/40 flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                >
+                  {isUploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Plus className="w-5 h-5" />
+                  )}
+                  <span className="text-[11px] font-medium">Add</span>
+                </Label>
+              </div>
+            ) : (
+              <Label
+                htmlFor="product-image-upload"
+                className="cursor-pointer border-2 border-dashed border-border hover:border-primary/50 rounded-lg p-6 flex flex-col items-center justify-center gap-2 bg-muted/20 hover:bg-muted/30 transition-colors"
+              >
+                <div className="w-10 h-10 rounded-full bg-background border flex items-center justify-center">
+                  {isUploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  ) : (
+                    <ImageIcon className="w-5 h-5 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    Click to select one or multiple images
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    PNG, JPG, WEBP up to 5MB each. Select multiple files at once.
+                  </p>
+                </div>
+              </Label>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { Search, SlidersHorizontal, Loader2, Menu, LayoutGrid, ShieldCheck, ArrowRightLeft } from "lucide-react";
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { useActiveCategories } from "@/hooks/useCategories";
+import { resolveProductImages } from "@/lib/product-images";
 import { useLanguage } from "@/context/LanguageContext";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
@@ -30,7 +31,7 @@ const ShopPage = () => {
   const products = useMemo(() => {
     return (
       dbProducts.map((p: any) => {
-        const imageUrl = p.image_url || p.image || "/placeholder.svg";
+        const { image: imageUrl, images } = resolveProductImages(p, "/placeholder.svg");
         return {
           id: p.id,
           name: p.name,
@@ -43,7 +44,7 @@ const ShopPage = () => {
             : undefined,
           category: (p.category?.slug || p.categories?.slug || p.category) as any,
           image: imageUrl,
-          images: p.image_url ? [p.image_url] : (p.images || [imageUrl]),
+          images,
           stock: p.stock || 0,
           sizes: p.sizes || [],
           colors: p.colors || [],

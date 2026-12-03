@@ -6,6 +6,7 @@ import { useProducts } from "@/hooks/useDatabase";
 import { supabase } from "@/integrations/supabase/client";
 import { useStock } from "@/modules/warehouse/presentation/hooks/useStock";
 import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
+import { resolveProductImages } from "@/lib/product-images";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -232,6 +233,11 @@ export function useDealerProducts(
           ? realStock
           : productVariationsStock ?? (p.stock != null ? Number(p.stock) : 100);
 
+      const { image: resolvedImage, images: resolvedImages } = resolveProductImages(
+        p,
+        "/placeholder.svg",
+      );
+
       return {
         id: String(p.id),
         name: String(p.name || p.title || "Part Item"),
@@ -241,8 +247,8 @@ export function useDealerProducts(
         dealerPrice,
         dealerOriginalPrice: p.dealer_original_price ? Number(p.dealer_original_price) : undefined,
         category: resolvedCategory as any,
-        image: p.image_url || p.image || "/placeholder.svg",
-        images: p.images || [p.image_url || p.image || "/placeholder.svg"],
+        image: resolvedImage,
+        images: resolvedImages,
         sizes: Array.isArray(p.sizes) ? p.sizes : [40, 41, 42, 43, 44],
         colors: Array.isArray(p.colors) ? p.colors : ["Standard"],
         description: p.description || "",

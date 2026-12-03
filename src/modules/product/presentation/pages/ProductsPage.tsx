@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Loader2, Plus, Edit, Trash2, Box, ImageIcon, X, RefreshCw, FileSpreadsheet } from "lucide-react";
+import { buildProductGalleryList } from "@/lib/product-images";
 import ProductFormModal from "./ProductFormModal";
 import ProductImportModal from "../components/ProductImportModal";
 
@@ -159,18 +160,33 @@ export default function ProductsPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              filteredProducts.map((product) => (
+              filteredProducts.map((product) => {
+                const productGallery = buildProductGalleryList(
+                  product.image_url,
+                  (product as any).images,
+                );
+                const thumbUrl = productGallery[0];
+                const extraCount = productGallery.length - 1;
+                return (
                 <TableRow key={product.id}>
                   <TableCell>
-                    <div className="w-10 h-10 rounded-md border bg-muted/30 flex items-center justify-center overflow-hidden shrink-0">
-                      {product.image_url ? (
+                    <div className="relative w-10 h-10 rounded-md border bg-muted/30 flex items-center justify-center overflow-hidden shrink-0">
+                      {thumbUrl ? (
                         <img
-                          src={product.image_url}
+                          src={thumbUrl}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
                       ) : (
                         <ImageIcon className="w-4 h-4 text-muted-foreground/40" />
+                      )}
+                      {extraCount > 0 && (
+                        <span
+                          className="absolute bottom-0 right-0 bg-black/75 text-white text-[9px] font-bold px-1 rounded-tl leading-tight"
+                          title={`${productGallery.length} images`}
+                        >
+                          +{extraCount}
+                        </span>
                       )}
                     </div>
                   </TableCell>
@@ -211,7 +227,8 @@ export default function ProductsPage() {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
             {!isLoading && !isError && filteredProducts.length === 0 && (
               <TableRow>

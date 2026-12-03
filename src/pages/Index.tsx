@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useActiveProducts, useActiveBanners } from "@/hooks/useDatabase";
 import { useActiveCategories } from "@/hooks/useCategories";
+import { resolveProductImages } from "@/lib/product-images";
 
 const fallbackImage =
   "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80";
@@ -30,7 +31,7 @@ const Index = () => {
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const products = dbProducts.map((p: any) => {
-    const imageUrl = p.image_url || p.image || fallbackImage;
+    const { image: imageUrl, images } = resolveProductImages(p, fallbackImage);
     return {
       id: p.id,
       name: p.name,
@@ -45,7 +46,7 @@ const Index = () => {
       category: (p.category?.slug || p.categories?.slug || p.category) as any,
       categoryName: p.categories?.name || "",
       image: imageUrl,
-      images: p.image_url ? [p.image_url] : (p.images || [imageUrl]),
+      images,
       stock: p.stock || 0,
       sizes: p.sizes || [],
       colors: p.colors || [],

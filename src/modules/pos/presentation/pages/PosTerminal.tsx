@@ -490,7 +490,7 @@ export default function PosTerminal() {
                           </div>
 
                           {/* Product Title */}
-                          <h4 className="font-semibold text-xs text-gray-900 line-clamp-2 min-h-[1.75rem] leading-tight" title={p.name}>
+                          <h4 className="font-semibold text-xs text-gray-900 line-clamp-2 min-h-[1.75rem] leading-tight uppercase" title={p.name}>
                             {p.name}
                           </h4>
                         </div>
