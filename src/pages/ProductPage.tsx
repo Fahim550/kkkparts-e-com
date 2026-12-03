@@ -165,7 +165,7 @@ const ProductPage = () => {
     setSelectedImage((prev) => (prev + 1) % galleryImages.length);
   const related = allProducts
     .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 4);
+    .slice(0, 7);
   const wishlisted = isInWishlist(product.id);
   const productNames = allProducts.map((p) => p.name);
 
@@ -506,7 +506,7 @@ const ProductPage = () => {
               <h2 className="heading-display text-lg md:text-2xl font-bold mb-6 text-foreground uppercase">
                 {t("product.related")}
               </h2>
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1600px]:grid-cols-6 min-[2100px]:grid-cols-7 gap-4 lg:gap-6">
                 {related.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}

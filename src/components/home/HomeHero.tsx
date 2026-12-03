@@ -50,7 +50,7 @@ export const HomeHero = ({ banners }: HomeHeroProps) => {
 
   return (
     <section className="pt-22 sm:pt-24 lg:pt-30 bg-background relative">
-      <div className="w-full px-0 lg:px-0">
+      <div className="container mx-auto px-4 lg:px-8">
         <div
           className={
             promoBanners.length > 0
@@ -62,7 +62,7 @@ export const HomeHero = ({ banners }: HomeHeroProps) => {
           <div
             className={`group relative w-full overflow-hidden ${
               promoBanners.length > 0 ? "lg:col-span-2" : "w-full"
-            } aspect-[3/2] sm:aspect-[16/10] md:aspect-[16/9] max-w-[1500px] mx-auto`}
+            } aspect-[3/2] sm:aspect-[16/10] md:aspect-[16/9] rounded-xl`}
           >
             {heroBanners.length > 0 ? (
               <>
@@ -216,12 +216,12 @@ export const HomeHero = ({ banners }: HomeHeroProps) => {
 
           {/* Side Promo Banners (Right) */}
           {promoBanners.length > 0 && (
-            <div className="flex flex-col gap-4 h-full pr-0 lg:pr-4">
+            <div className="flex flex-col gap-4 h-full">
               {promoBanners.slice(0, 2).map((b) => (
                 <Link
                   key={b.id}
                   to={b.link_url || "/parts"}
-                  className="group relative w-full h-[200px] lg:h-[calc(50%-0.5rem)] overflow-hidden block border-l-4 border-transparent hover:border-neon transition-all duration-300"
+                  className="group relative w-full h-[200px] lg:h-[calc(50%-0.5rem)] overflow-hidden rounded-xl block border-l-4 border-transparent hover:border-neon transition-all duration-300"
                 >
                   <img
                     src={b.image_url}

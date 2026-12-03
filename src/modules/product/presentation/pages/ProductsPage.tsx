@@ -1,10 +1,3 @@
-import React, { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import {
-  useProductTemplates,
-  useDeleteProductTemplate,
-} from "../hooks/useProducts";
-import { ProductTemplateWithDetails } from "../../domain/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,10 +8,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, Plus, Edit, Trash2, Box, ImageIcon, X, RefreshCw, FileSpreadsheet } from "lucide-react";
 import { buildProductGalleryList } from "@/lib/product-images";
-import ProductFormModal from "./ProductFormModal";
+import { Box, Edit, FileSpreadsheet, ImageIcon, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ProductTemplateWithDetails } from "../../domain/types";
 import ProductImportModal from "../components/ProductImportModal";
+import {
+  useDeleteProductTemplate,
+  useProductTemplates,
+} from "../hooks/useProducts";
+import ProductFormModal from "./ProductFormModal";
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();

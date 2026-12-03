@@ -279,7 +279,7 @@ const ShopPage = () => {
                 </div>
               ) : filtered.length > 0 ? (
                 <>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1600px]:grid-cols-5 min-[2100px]:grid-cols-6 gap-2.5 lg:gap-4">
                     {filtered.slice(0, visibleCount).map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}

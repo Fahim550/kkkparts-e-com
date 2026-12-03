@@ -27,7 +27,7 @@ const Index = () => {
   const { user, profile } = useAuth();
   const isDealer = !!user && profile?.role === "dealer" && profile?.is_approved;
 
-  const [visibleNewCount, setVisibleNewCount] = useState(4);
+  const [visibleNewCount, setVisibleNewCount] = useState(14);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const products = dbProducts.map((p: any) => {
@@ -119,16 +119,16 @@ const Index = () => {
               </span>
             </Link>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1600px]:grid-cols-6 min-[2100px]:grid-cols-7 gap-2.5 lg:gap-4">
             {productsLoading
-              ? Array.from({ length: 5 }).map((_, i) => (
+              ? Array.from({ length: 7 }).map((_, i) => (
                   <div
                     key={i}
                     className="bg-card border border-border rounded-lg h-[300px] animate-pulse"
                   />
                 ))
               : trendingProducts
-                  .slice(0, 10)
+                  .slice(0, 14)
                   .map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -158,9 +158,9 @@ const Index = () => {
               </span>
             </Link>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 lg:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1600px]:grid-cols-6 min-[2100px]:grid-cols-7 gap-2.5 lg:gap-4">
             {productsLoading
-              ? Array.from({ length: 5 }).map((_, i) => (
+              ? Array.from({ length: 7 }).map((_, i) => (
                   <div
                     key={i}
                     className="bg-card border border-border rounded-lg h-[300px] animate-pulse"

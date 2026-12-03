@@ -40,7 +40,7 @@ export const HomeReviews = () => {
           </h2>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-6">
           {reviews.map((review, i) => (
             <motion.div
               key={i}

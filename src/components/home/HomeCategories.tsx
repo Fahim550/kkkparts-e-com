@@ -40,7 +40,7 @@ export const HomeCategories = ({ categories }: HomeCategoriesProps) => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4 md:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1600px]:grid-cols-6 min-[2100px]:grid-cols-7 gap-3.5 sm:gap-4 md:gap-5">
           {categories.map((cat) => (
             <div key={cat.id} className="group cursor-pointer">
               <Link
