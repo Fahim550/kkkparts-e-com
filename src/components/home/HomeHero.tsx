@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
-import { DbBanner } from "@/hooks/useDatabase";
 import { useLanguage } from "@/context/LanguageContext";
+import { DbBanner } from "@/hooks/useDatabase";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface HomeHeroProps {
   banners: DbBanner[];
