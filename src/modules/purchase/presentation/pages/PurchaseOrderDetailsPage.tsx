@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { usePurchaseOrder } from "../hooks/usePurchaseOrders";
 
@@ -34,20 +34,31 @@ export default function PurchaseOrderDetailsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4 mb-6">
-        <Link to="/admin/purchase-orders">
-          <Button variant="outline" size="icon">
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Purchase Order {order.po_number}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            View detailed information for this purchase order.
-          </p>
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-4">
+          <Link to="/admin/purchase-orders" className="print:hidden">
+            <Button variant="outline" size="icon">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Purchase Order {order.po_number}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              View detailed information for this purchase order.
+            </p>
+          </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => window.print()}
+          className="gap-2 print:hidden"
+        >
+          <Printer className="w-4 h-4" />
+          <span>Print PO</span>
+        </Button>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">

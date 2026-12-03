@@ -27,6 +27,7 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PosEngine } from "../../application/services/pos.engine";
+import { escapeHtml, printHtmlDocument } from "@/lib/print-utils";
 import { usePosSession } from "../hooks/usePosSession";
 
 export const printPosReceipt = (_receipt?: any) => {
@@ -34,6 +35,7 @@ export const printPosReceipt = (_receipt?: any) => {
 };
 
 export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
+  if (!receipt) return;
   const customerName =
     receipt.customers?.name ||
     receipt.walk_in_customer_name ||
@@ -56,7 +58,7 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Receipt - ${receipt.receipt_number}</title>
+  <title>Receipt - ${escapeHtml(receipt.receipt_number || "POS")}</title>
   <style>
     @page {
       size: 80mm auto;
@@ -283,17 +285,17 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
 <body>
   <div class="receipt-wrapper">
     <div class="header">
-      <div class="logo-text">${storeName}</div>
-      <div class="subtitle">Auto Parts & Accessories</div>
+      <div class="logo-text">${escapeHtml(storeName)}</div>
+      <div class="subtitle">Auto Parts &amp; Accessories</div>
       <div class="receipt-title">SALES RECEIPT</div>
-      <div class="receipt-no">${receipt.receipt_number}</div>
-      <div class="date-time">${new Date(receipt.transaction_date).toLocaleString("en-GB")}</div>
+      <div class="receipt-no">${escapeHtml(receipt.receipt_number || "-")}</div>
+      <div class="date-time">${escapeHtml(receipt.transaction_date ? new Date(receipt.transaction_date).toLocaleString("en-GB") : "-")}</div>
     </div>
 
     <div class="customer-box">
       <div class="customer-label">Customer Details:</div>
-      <div class="customer-name">${customerName}</div>
-      ${customerPhone ? `<div>Tel: ${customerPhone}</div>` : ""}
+      <div class="customer-name">${escapeHtml(customerName)}</div>
+      ${customerPhone ? `<div>Tel: ${escapeHtml(customerPhone)}</div>` : ""}
     </div>
 
     <table class="items-table">
@@ -311,12 +313,12 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
             (item: any) => `
           <tr>
             <td class="col-item">
-              <div class="item-name">${item.product_variations?.products?.name || "Item"}</div>
-              ${item.product_variations?.sku ? `<div class="item-sku">${item.product_variations.sku}</div>` : ""}
+              <div class="item-name">${escapeHtml(item.product_variations?.products?.name || "Item")}</div>
+              ${item.product_variations?.sku ? `<div class="item-sku">${escapeHtml(item.product_variations.sku)}</div>` : ""}
             </td>
-            <td class="col-qty">${item.quantity}</td>
-            <td class="col-price">OMR ${Number(item.unit_price).toFixed(3)}</td>
-            <td class="col-total">OMR ${Number(item.total_price).toFixed(3)}</td>
+            <td class="col-qty">${Number(item.quantity || 0)}</td>
+            <td class="col-price">OMR ${Number(item.unit_price || 0).toFixed(3)}</td>
+            <td class="col-total">OMR ${Number(item.total_price || 0).toFixed(3)}</td>
           </tr>
         `
           )
@@ -330,18 +332,18 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
         <span class="num">OMR ${(Number(receipt.total_amount || 0) + Number(receipt.discount_amount || 0)).toFixed(3)}</span>
       </div>
       ${
-        Number(receipt.discount_amount) > 0
+        Number(receipt.discount_amount || 0) > 0
           ? `
       <div class="row" style="color: #15803d;">
         <span>Discount:</span>
-        <span class="num">- OMR ${Number(receipt.discount_amount).toFixed(3)}</span>
+        <span class="num">- OMR ${Number(receipt.discount_amount || 0).toFixed(3)}</span>
       </div>
       `
           : ""
       }
       <div class="row total-row">
         <span>TOTAL:</span>
-        <span class="num">OMR ${Number(receipt.total_amount).toFixed(3)}</span>
+        <span class="num">OMR ${Number(receipt.total_amount || 0).toFixed(3)}</span>
       </div>
       ${
         dueAmount > 0.001
@@ -361,8 +363,8 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
         .map(
           (p: any) => `
         <div class="pay-row">
-          <span>${p.payment_method} ${p.reference_code ? `(${p.reference_code})` : ""}</span>
-          <span class="num">OMR ${Number(p.amount).toFixed(3)}</span>
+          <span>${escapeHtml(p.payment_method || "Payment")} ${p.reference_code ? `(${escapeHtml(p.reference_code)})` : ""}</span>
+          <span class="num">OMR ${Number(p.amount || 0).toFixed(3)}</span>
         </div>
       `
         )
@@ -377,17 +379,7 @@ export const printThermalSlip = (receipt: any, storeName = "KKK PARTS") => {
 </body>
 </html>`;
 
-  const win = window.open("", "_blank");
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    setTimeout(() => {
-      win.print();
-    }, 250);
-  } else {
-    window.print();
-  }
+  printHtmlDocument(html);
 };
 
 export default function PosReceiptViewer() {

@@ -804,7 +804,15 @@ const AdminLayout = () => {
               </Link>
             )}
             <AdminOrderNotification />
-            <Button variant="ghost" size="icon" className="rounded-full h-9 w-9 text-muted-foreground">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => window.print()}
+              title="Print Current Page"
+              aria-label="Print Current Page"
+              className="rounded-full h-9 w-9 text-muted-foreground hover:text-foreground"
+            >
               <Printer className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" className="rounded-full h-9 w-9 text-muted-foreground">

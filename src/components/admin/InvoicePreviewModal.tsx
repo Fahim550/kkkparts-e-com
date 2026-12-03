@@ -3,6 +3,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useSettings } from '@/hooks/useDatabase';
 import { numberToWords } from '@/lib/number-to-words';
+import {
+  escapeHtml,
+  printHtmlDocument,
+  resolvePrintAssetUrl,
+} from '@/lib/print-utils';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { Download, Printer, Share2 } from 'lucide-react';
@@ -85,24 +90,14 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
   const handlePrintNormal = () => {
     if (!invoiceRef.current) return;
     const printContent = invoiceRef.current.innerHTML;
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
+    const resolvedLogo = resolvePrintAssetUrl(shopLogo);
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
-    doc.open();
-    doc.write(`
+    const html = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${docTitle} - ${data.invoiceNo}</title>
+          <meta charset="utf-8" />
+          <title>${escapeHtml(docTitle)} - ${escapeHtml(data.invoiceNo)}</title>
           <style>
             @page {
               size: A4 portrait;
@@ -121,6 +116,10 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
               padding: 0;
               font-size: 13px;
             }
+            img {
+              max-width: 100%;
+              display: block;
+            }
             table {
               border-collapse: collapse;
               width: 100%;
@@ -128,28 +127,50 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
             th, td {
               border-color: #6b7280;
             }
+            tr { page-break-inside: avoid; break-inside: avoid; }
+            .relative { position: relative; }
             .border { border: 1px solid #6b7280; }
             .border-t { border-top: 1px solid #6b7280; }
+            .border-t-0 { border-top: 0 !important; }
             .border-b { border-bottom: 1px solid #6b7280; }
             .border-l { border-left: 1px solid #6b7280; }
             .border-r { border-right: 1px solid #6b7280; }
+            .border-y { border-top: 1px solid #6b7280; border-bottom: 1px solid #6b7280; }
             .border-gray-400 { border-color: #6b7280; }
             .border-gray-300 { border-color: #d1d5db; }
-            .bg-gray-50 { background-color: #f9fafb !important; }
+            .bg-gray-50, .bg-gray-50\\/50 { background-color: #f9fafb !important; }
+            .bg-gray-600 { background-color: #4b5563; }
+            .bg-gray-700 { background-color: #374151; }
             .text-right { text-align: right; }
             .text-center { text-align: center; }
             .text-left { text-align: left; }
             .font-bold { font-weight: 700; }
+            .font-black { font-weight: 900; }
             .font-semibold { font-weight: 600; }
             .font-medium { font-weight: 500; }
+            .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+            .tracking-wide { letter-spacing: 0.025em; }
+            .tracking-wider { letter-spacing: 0.05em; }
+            .tracking-tight { letter-spacing: -0.025em; }
             .flex { display: flex; }
+            .flex-col { flex-direction: column; }
+            .flex-1 { flex: 1 1 0%; }
+            .items-start { align-items: flex-start; }
             .justify-between { justify-content: space-between; }
+            .justify-end { justify-content: flex-end; }
+            .gap-1 { gap: 4px; }
+            .gap-3 { gap: 12px; }
             .p-1 { padding: 4px; }
             .p-1\\.5 { padding: 6px; }
             .p-2 { padding: 8px; }
+            .p-2\\.5 { padding: 10px; }
             .p-3 { padding: 12px; }
             .p-4 { padding: 16px; }
             .p-8 { padding: 24px; }
+            .pb-1 { padding-bottom: 4px; }
+            .pr-4 { padding-right: 16px; }
+            .pl-4 { padding-left: 16px; }
+            .text-\\[11px\\] { font-size: 11px; }
             .text-xs { font-size: 11px; }
             .text-sm { font-size: 13px; }
             .text-base { font-size: 15px; }
@@ -157,6 +178,7 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
             .text-xl { font-size: 20px; }
             .text-2xl { font-size: 24px; }
             .text-3xl { font-size: 28px; }
+            .text-gray-400 { color: #9ca3af; }
             .text-gray-500 { color: #6b7280; }
             .text-gray-600 { color: #4b5563; }
             .text-gray-700 { color: #374151; }
@@ -167,78 +189,63 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
             .w-10 { width: 40px; }
             .w-20 { width: 80px; }
             .w-28 { width: 110px; }
+            .w-32 { width: 100px; }
+            .w-6 { width: 20px; }
+            .h-6 { height: 20px; }
+            .h-12 { height: 48px; }
+            .max-w-40 { max-width: 160px; }
+            .object-contain { object-fit: contain; }
+            .min-h-20 { min-height: 80px; }
             .w-1\\/2 { width: 50%; }
-            .w-1\\/3 { width: 30%; }
-            .w-2\\/3 { width: 70%; }
+            .w-1\\/3 { width: 33.333333%; }
+            .w-2\\/3 { width: 66.666667%; }
             .w-2\\/5 { width: 40%; }
             .w-3\\/5 { width: 60%; }
             .w-4\\/5 { width: 80%; }
             .space-y-0\\.5 > * + * { margin-top: 2px; }
             .space-y-1 > * + * { margin-top: 4px; }
+            .space-y-1\\.5 > * + * { margin-top: 6px; }
             .space-y-2 > * + * { margin-top: 8px; }
             .italic { font-style: italic; }
             .uppercase { text-transform: uppercase; }
             .grid { display: grid; }
             .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-            .gap-1 { gap: 4px; }
-            .w-32 { width: 100px; }
-            .w-6 { width: 20px; }
-            .h-6 { height: 20px; }
-            .bg-gray-600 { background-color: #4b5563; }
-            .rounded-sm { border-radius: 2px; }
+            .rounded-sm, .rounded-xs { border-radius: 2px; }
             .opacity-20 { opacity: 0.2; }
+            .opacity-25 { opacity: 0.25; }
             .mt-0 { margin-top: 0px; }
+            .mt-0\\.5 { margin-top: 2px; }
+            .mt-1 { margin-top: 4px; }
+            .mt-1\\.5 { margin-top: 6px; }
             .mt-2 { margin-top: 8px; }
             .mt-4 { margin-top: 14px; }
             .mb-1 { margin-bottom: 4px; }
             .mb-2 { margin-bottom: 8px; }
             .mb-4 { margin-bottom: 14px; }
             .-mt-4 { margin-top: -14px; }
-            .pr-4 { padding-right: 16px; }
-            .pl-4 { padding-left: 16px; }
             .list-decimal { list-style-type: decimal; }
             .min-h-\\[1130px\\] { min-height: auto; }
           </style>
         </head>
         <body>
           <div style="max-width: 100%; margin: 0 auto;">
-            ${printContent}
+            ${resolvedLogo && shopLogo ? printContent.replace(shopLogo, resolvedLogo) : printContent}
           </div>
         </body>
       </html>
-    `);
-    doc.close();
+    `;
 
-    iframe.contentWindow?.focus();
-    setTimeout(() => {
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 3000);
-    }, 300);
+    printHtmlDocument(html);
   };
 
   // 3. Print Thermal (80mm POS Slip with clear receipt format)
   const handlePrintThermal = () => {
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) return;
-
+    const resolvedLogo = resolvePrintAssetUrl(shopLogo);
     const itemsRows = data.items
       .map(
         (it, i) => `
       <tr>
-        <td style="padding: 4px 0; text-align: left; vertical-align: top;">${i + 1}. ${it.name}</td>
+        <td style="padding: 4px 0; text-align: left; vertical-align: top;">${i + 1}. ${escapeHtml(it.name)}</td>
         <td style="padding: 4px 0; text-align: center; vertical-align: top;">${it.qty}</td>
         <td style="padding: 4px 0; text-align: right; vertical-align: top;">${it.price.toFixed(3)}</td>
         <td style="padding: 4px 0; text-align: right; vertical-align: top;">${it.amount.toFixed(3)}</td>
@@ -247,12 +254,12 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
       )
       .join("");
 
-    doc.open();
-    doc.write(`
+    const html = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${docTitle} - ${data.invoiceNo}</title>
+          <meta charset="utf-8" />
+          <title>${escapeHtml(docTitle)} - ${escapeHtml(data.invoiceNo)}</title>
           <style>
             @page {
               size: 80mm auto;
@@ -294,31 +301,31 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
         </head>
         <body>
           <div class="text-center">
-            ${shopLogo ? `<div style="margin-bottom: 6px;"><img src="${shopLogo}" alt="${shopName}" style="max-height: 40px; max-width: 140px; object-fit: contain;" /></div>` : ""}
-            <div style="font-size: 15px; font-weight: bold;">${shopName}</div>
-            ${shopCrNo ? `<div style="font-size: 10px; margin-top: 2px;">C.R. NO: ${shopCrNo}</div>` : ""}
-            ${shopAddress ? `<div style="font-size: 10px;">${shopAddress}</div>` : ""}
-            ${shopPhone ? `<div style="font-size: 10px;">Tel: ${shopPhone}</div>` : ""}
-            ${shopEmail ? `<div style="font-size: 10px;">Email: ${shopEmail}</div>` : ""}
+            ${resolvedLogo ? `<div style="margin-bottom: 6px;"><img src="${escapeHtml(resolvedLogo)}" alt="${escapeHtml(shopName)}" style="max-height: 40px; max-width: 140px; object-fit: contain; margin: 0 auto;" /></div>` : ""}
+            <div style="font-size: 15px; font-weight: bold;">${escapeHtml(shopName)}</div>
+            ${shopCrNo ? `<div style="font-size: 10px; margin-top: 2px;">C.R. NO: ${escapeHtml(shopCrNo)}</div>` : ""}
+            ${shopAddress ? `<div style="font-size: 10px;">${escapeHtml(shopAddress)}</div>` : ""}
+            ${shopPhone ? `<div style="font-size: 10px;">Tel: ${escapeHtml(shopPhone)}</div>` : ""}
+            ${shopEmail ? `<div style="font-size: 10px;">Email: ${escapeHtml(shopEmail)}</div>` : ""}
           </div>
 
           <div class="divider"></div>
 
           <div class="text-center font-bold" style="font-size: 12px; letter-spacing: 1px;">
-            ${docTitle}
+            ${escapeHtml(docTitle)}
           </div>
 
           <div class="divider"></div>
 
           <div style="font-size: 10px;">
             <div style="display: flex; justify-content: space-between;">
-              <span>Inv No: <b>${data.invoiceNo}</b></span>
-              <span>Date: ${data.date}</span>
+              <span>Inv No: <b>${escapeHtml(data.invoiceNo)}</b></span>
+              <span>Date: ${escapeHtml(data.date)}</span>
             </div>
             <div style="margin-top: 3px;">
-              <span>${isPurchase ? "Supplier" : "Customer"}: <b>${data.partyName}</b></span>
+              <span>${isPurchase ? "Supplier" : "Customer"}: <b>${escapeHtml(data.partyName)}</b></span>
             </div>
-            ${data.partyPhone ? `<div style="margin-top: 1px;"><span>Phone: ${data.partyPhone}</span></div>` : ""}
+            ${data.partyPhone ? `<div style="margin-top: 1px;"><span>Phone: ${escapeHtml(data.partyPhone)}</span></div>` : ""}
           </div>
 
           <div class="divider"></div>
@@ -366,7 +373,7 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
           <div class="divider"></div>
 
           <div class="text-center" style="font-size: 9px; font-style: italic;">
-            ${numberToWords(data.total)}
+            ${escapeHtml(numberToWords(data.total))}
           </div>
 
           <div class="divider"></div>
@@ -376,18 +383,9 @@ export function InvoicePreviewModal({ open, onOpenChange, onSave, data }: Props)
           </div>
         </body>
       </html>
-    `);
-    doc.close();
+    `;
 
-    iframe.contentWindow?.focus();
-    setTimeout(() => {
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 3000);
-    }, 300);
+    printHtmlDocument(html);
   };
 
   const handleShareWhatsApp = () => {

@@ -249,8 +249,15 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div className="space-y-6">
+      <div className="hidden print:block border-b border-gray-300 pb-3 mb-4">
+        <h1 className="text-xl font-bold text-gray-900">Purchases &amp; Supplier Bills Report</h1>
+        <p className="text-xs text-gray-500 mt-0.5">
+          Printed on {new Date().toLocaleDateString("en-GB")}
+        </p>
+      </div>
+
       {/* ── Top Header Bar ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Purchases</h1>
           <p className="text-sm text-muted-foreground">
@@ -281,7 +288,7 @@ export default function PurchaseOrdersPage() {
 
       {/* ── Negative Stock Deficit Alert Banner ── */}
       {negativeStockList && negativeStockList.length > 0 && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/80 dark:bg-red-950/30 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/80 dark:bg-red-950/30 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs print:hidden">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 shrink-0">
               <AlertTriangle className="w-5 h-5" />
@@ -327,7 +334,7 @@ export default function PurchaseOrdersPage() {
       )}
 
       {/* ── Filter Bar matching screenshot ── */}
-      <div className="flex flex-wrap items-center gap-3 p-3 border rounded-xl bg-white shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 p-3 border rounded-xl bg-white shadow-xs print:hidden">
         {/* Period Preset Dropdown */}
         <div className="w-36">
           <Select value={selectedPeriod} onValueChange={handlePeriodChange}>
@@ -533,7 +540,7 @@ export default function PurchaseOrdersPage() {
       </div>
 
       {/* ── Transactions Table Section ── */}
-      <div className="border rounded-xl bg-white overflow-hidden shadow-xs">
+      <div className="border rounded-xl bg-white overflow-hidden shadow-xs print:border-0 print:shadow-none print:overflow-visible">
         <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/70">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold tracking-wider text-gray-700 uppercase">
@@ -553,7 +560,7 @@ export default function PurchaseOrdersPage() {
             )}
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-64 print:hidden">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               className="pl-9 h-9 text-xs bg-white"
@@ -572,7 +579,7 @@ export default function PurchaseOrdersPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto print:overflow-visible">
           <Table>
             <TableHeader className="bg-gray-50/60">
               <TableRow>
@@ -597,7 +604,7 @@ export default function PurchaseOrdersPage() {
                 <TableHead className="text-xs uppercase font-bold text-gray-600 text-right">
                   Balance Due
                 </TableHead>
-                <TableHead className="text-xs uppercase font-bold text-gray-600 text-right">
+                <TableHead className="text-xs uppercase font-bold text-gray-600 text-right print:hidden">
                   Actions
                 </TableHead>
               </TableRow>
@@ -681,7 +688,7 @@ export default function PurchaseOrdersPage() {
                           OMR {balance.toFixed(3)}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
+                      <TableCell className="text-right whitespace-nowrap print:hidden">
                         <div className="flex justify-end items-center gap-1">
                           <Link
                             to={`/admin/purchases/new?edit=${order.id}&type=${encodeURIComponent(

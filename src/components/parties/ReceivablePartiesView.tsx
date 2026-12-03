@@ -20,8 +20,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-import { useOrders } from "@/hooks/useDatabase";
+import { useOrders, useSettings } from "@/hooks/useDatabase";
 import { supabase } from "@/integrations/supabase/client";
+import { printPartyStatement } from "@/lib/print-utils";
 import { AccountingEngine } from "@/modules/accounting/application/services/accounting.engine";
 import { useTrialBalance } from "@/modules/accounting/presentation/hooks/useAccounting";
 import { CustomerService } from "@/modules/customer/application/services/customer.service";
@@ -67,6 +68,7 @@ export const ReceivablePartiesView = ({
 
   const { customers = [], isLoading: loadingCustomers } = useCustomers();
   const { data: allOrders = [] } = useOrders();
+  const { data: settings } = useSettings();
   const { data: trialBalance = [], isLoading: loadingTb } = useTrialBalance();
   const { data: customerDueMap = {}, isLoading: loadingDues } = useCustomerDues();
   const { user, isSalesman, isAdmin } = useAdminAuth();
@@ -479,7 +481,39 @@ export const ReceivablePartiesView = ({
 
   // Print transactions statement
   const handlePrintStatement = () => {
-    window.print();
+    if (!selectedParty) {
+      toast.error("Please select a party first");
+      return;
+    }
+    const shop = Array.isArray(settings) ? settings[0] || {} : settings || {};
+    const computedBalance = Math.max(
+      Number(selectedParty.balance || 0),
+      historySummary.totalDue
+    );
+    printPartyStatement({
+      title:
+        portalType === "salesman"
+          ? "Customer Receivable Statement (Field Sales)"
+          : "Customer / Dealer Statement",
+      partyLabel: selectedParty.customer_group === "Dealer" ? "Dealer" : "Customer",
+      partyName: selectedParty.name || "Customer",
+      partyPhone: selectedParty.contact_phone,
+      partyEmail: selectedParty.contact_email,
+      partyAddress: selectedParty.address,
+      totalBalance: computedBalance,
+      shopName: shop?.site_name,
+      shopLogo: shop?.logo_url,
+      shopAddress: shop?.contact_address,
+      shopPhone: shop?.contact_phone || shop?.support_phone,
+      transactions: (filteredHistory || []).map((item: any) => ({
+        type: item.type || "Transaction",
+        reference_number: item.reference_number,
+        date: item.date,
+        amount: Number(item.amount || 0),
+        balance: Number(item.balance || 0),
+        status: item.status,
+      })),
+    });
   };
 
   // Fetch full invoice data for Preview / PDF
@@ -644,9 +678,9 @@ export const ReceivablePartiesView = ({
   const isSalesmanView = portalType === "salesman";
 
   return (
-    <div className="flex flex-col flex-1 h-[calc(100vh-64px)] bg-slate-50 font-body overflow-hidden">
+    <div className="flex flex-col flex-1 h-[calc(100vh-64px)] bg-slate-50 font-body overflow-hidden print:h-auto print:overflow-visible print:bg-white">
       {/* Top Navigation / Action Bar */}
-      <div className="flex justify-between items-center bg-white px-6 py-4 border-b border-gray-200">
+      <div className="flex justify-between items-center bg-white px-6 py-4 border-b border-gray-200 print:hidden">
         <div>
           <div className="flex items-center gap-2 text-gray-800 font-semibold text-lg">
             <span>{isSalesmanView ? "Shop Ledgers & Receivables" : "Customers & Dealers (Receivable)"}</span>
@@ -679,9 +713,9 @@ export const ReceivablePartiesView = ({
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden print:overflow-visible">
         {/* Left Sidebar */}
-        <div className="w-72 lg:w-80 shrink-0 bg-white border-r border-gray-200 flex flex-col">
+        <div className="w-72 lg:w-80 shrink-0 bg-white border-r border-gray-200 flex flex-col print:hidden">
           <div className="p-4 border-b border-gray-100">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
@@ -832,7 +866,7 @@ export const ReceivablePartiesView = ({
         </div>
 
         {/* Right Main Area */}
-        <div className="flex-1 bg-white flex flex-col overflow-hidden">
+        <div className="flex-1 bg-white flex flex-col overflow-hidden print:overflow-visible">
           {selectedParty ? (
             <>
               {/* Selected Party Header */}
@@ -955,7 +989,7 @@ export const ReceivablePartiesView = ({
               </div>
 
               {/* Transactions Table Section */}
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 flex flex-col overflow-hidden print:overflow-visible">
                 <div className="p-3.5 flex flex-wrap justify-between items-center gap-2 border-b border-gray-100 bg-gray-50">
                   <div className="flex items-center gap-3 flex-wrap">
                     <div className="flex items-center gap-1.5">
