@@ -732,10 +732,10 @@ export default function ProductFormModal({
               </Label>
               <Input
                 type="number"
-                step="0.01"
+                step="0.001"
                 min="0"
                 {...register("price", { valueAsNumber: true })}
-                placeholder="e.g. 15.00"
+                placeholder="e.g. 15.000"
               />
               {errors.price && (
                 <p className="text-xs text-red-500 mt-1">{errors.price.message}</p>
@@ -747,10 +747,10 @@ export default function ProductFormModal({
               </Label>
               <Input
                 type="number"
-                step="0.01"
+                step="0.001"
                 min="0"
                 {...register("original_price", { valueAsNumber: true })}
-                placeholder="e.g. 20.00"
+                placeholder="e.g. 20.000"
               />
               {errors.original_price && (
                 <p className="text-xs text-red-500 mt-1">{errors.original_price.message}</p>
@@ -762,10 +762,10 @@ export default function ProductFormModal({
               </Label>
               <Input
                 type="number"
-                step="0.01"
+                step="0.001"
                 min="0"
                 {...register("dealer_price", { valueAsNumber: true })}
-                placeholder="e.g. 12.00"
+                placeholder="e.g. 12.000"
               />
               {errors.dealer_price && (
                 <p className="text-xs text-red-500 mt-1">{errors.dealer_price.message}</p>
@@ -777,10 +777,10 @@ export default function ProductFormModal({
               </Label>
               <Input
                 type="number"
-                step="0.01"
+                step="0.001"
                 min="0"
                 {...register("dealer_original_price", { valueAsNumber: true })}
-                placeholder="e.g. 18.00"
+                placeholder="e.g. 18.000"
               />
               {errors.dealer_original_price && (
                 <p className="text-xs text-red-500 mt-1">{errors.dealer_original_price.message}</p>

@@ -656,7 +656,7 @@ const ProductsManager = () => {
                       </label>
                       <Input
                         type="number"
-                        step="0.01"
+                        step="0.001"
                         value={form.price || ""}
                         onChange={(e) => {
                           const newPrice = +e.target.value;
@@ -664,7 +664,7 @@ const ProductsManager = () => {
                           if (dealerDiscountPct && newPrice) {
                             const pct = Number(dealerDiscountPct);
                             newForm.dealer_price = Number(
-                              (newPrice - (newPrice * pct) / 100).toFixed(2),
+                              (newPrice - (newPrice * pct) / 100).toFixed(3),
                             );
                           }
                           setForm(newForm);
@@ -679,7 +679,7 @@ const ProductsManager = () => {
                       </label>
                       <Input
                         type="number"
-                        step="0.01"
+                        step="0.001"
                         value={form.original_price || ""}
                         onChange={(e) =>
                           setForm({
@@ -708,7 +708,7 @@ const ProductsManager = () => {
                       </label>
                       <Input
                         type="number"
-                        step="0.01"
+                        step="0.001"
                         value={form.dealer_price || ""}
                         onChange={(e) => {
                           const dp = e.target.value ? +e.target.value : null;
@@ -740,7 +740,7 @@ const ProductsManager = () => {
                               form.price - (form.price * pct) / 100;
                             setForm({
                               ...form,
-                              dealer_price: Number(newDealerPrice.toFixed(2)),
+                              dealer_price: Number(newDealerPrice.toFixed(3)),
                             });
                           } else if (!e.target.value) {
                             setForm({ ...form, dealer_price: null });
@@ -756,7 +756,7 @@ const ProductsManager = () => {
                       </label>
                       <Input
                         type="number"
-                        step="0.01"
+                        step="0.001"
                         value={form.dealer_original_price || ""}
                         onChange={(e) =>
                           setForm({
@@ -1021,7 +1021,7 @@ const ProductsManager = () => {
                             <td className="py-2 px-2">
                               <Input
                                 type="number"
-                                step="0.01"
+                                step="0.001"
                                 value={v.price}
                                 onChange={(e) =>
                                   updateVariation(i, "price", e.target.value)

@@ -384,7 +384,7 @@ export const SalesmanShopsView: React.FC = () => {
                         </span>
                         {shop.credit_limit > 0 && (
                           <span className="text-[10px] font-semibold text-slate-500">
-                            Limit: OMR {Number(shop.credit_limit).toFixed(0)}
+                            Limit: OMR {Number(shop.credit_limit).toFixed(3)}
                           </span>
                         )}
                       </div>

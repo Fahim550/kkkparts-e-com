@@ -210,7 +210,7 @@ const CartPage = () => {
                       </div>
                       <span className="font-heading font-bold text-blue-500">
                         <DirhamIcon className="w-[2em] mr-1" />
-                        {(item.product.price * item.quantity).toFixed(2)}
+                        {(item.product.price * item.quantity).toFixed(3)}
                       </span>
                     </div>
                   </div>
@@ -229,7 +229,7 @@ const CartPage = () => {
                   </span>
                   <span className="text-foreground">
                     <DirhamIcon className="w-[2em] mr-1" />
-                    {cartTotal.toFixed(2)}
+                    {cartTotal.toFixed(3)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -242,7 +242,7 @@ const CartPage = () => {
                     ) : (
                       <>
                         <DirhamIcon className="w-[2.5em] mr-1" />
-                        {shipping.toFixed(2)}
+                        {shipping.toFixed(3)}
                       </>
                     )}
                   </span>
@@ -252,7 +252,7 @@ const CartPage = () => {
                     <span>Discount ({appliedCoupon.code})</span>
                     <span className="flex items-center">
                       -<DirhamIcon className="w-[2em] mx-1" />
-                      {discountAmount.toFixed(2)}
+                      {discountAmount.toFixed(3)}
                     </span>
                   </div>
                 )}
@@ -296,7 +296,7 @@ const CartPage = () => {
                 <span>{t("cart.total")}</span>
                 <span className="text-blue-500 flex items-center font-bold">
                   <DirhamIcon className="w-[2.5em] mr-1" />
-                  {finalTotal.toFixed(2)}
+                  {finalTotal.toFixed(3)}
                 </span>
               </div>
 

@@ -161,13 +161,13 @@ export function ProductTable({
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-1 font-extrabold text-base text-gray-900">
                         <DirhamIcon size={16} />
-                        <span>{wholesalePrice.toLocaleString()}</span>
+                        <span>{Number(wholesalePrice || 0).toFixed(3)}</span>
                       </div>
                       {hasDealerDiscount ? (
                         <div className="flex items-center gap-2">
                           <span className="line-through text-xs text-gray-400 flex items-center gap-0.5">
                             <DirhamIcon size={11} />
-                            {product.price.toLocaleString()}
+                            {Number(product.price || 0).toFixed(3)}
                           </span>
                           <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded uppercase">
                             Partner Rate

@@ -67,14 +67,15 @@ export function numberToWords(num: number): string {
     return str;
   };
 
-  const wholePart = Math.floor(num);
-  const decimalPart = Math.round((num - wholePart) * 1000);
-  
+  const totalBaisa = Math.round(Math.abs(num) * 1000);
+  const wholePart = Math.floor(totalBaisa / 1000);
+  const decimalPart = totalBaisa % 1000;
+
   let result = (wholePart === 0 ? "Zero " : inWords(wholePart)) + "Rials";
-  
+
   if (decimalPart > 0) {
     result += ` and ${inWords(decimalPart)} Baisa`;
   }
-  
-  return result.trim() + " only";
+
+  return result.replace(/\s+/g, " ").trim() + " only";
 }

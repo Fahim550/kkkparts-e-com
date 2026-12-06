@@ -122,7 +122,7 @@ const StepReview = ({
                 </p>
                 <p className="font-body text-xs font-bold text-blue-500 flex items-center">
                   <DirhamIcon className="w-2em] mr-1" />
-                  {(item.product.price * item.quantity).toFixed(2)}
+                  {(item.product.price * item.quantity).toFixed(3)}
                 </p>
               </div>
             </div>
@@ -136,7 +136,7 @@ const StepReview = ({
           <span className="text-muted-foreground">{t("cart.subtotal")}</span>
           <span className="flex items-center">
             <DirhamIcon className="w-[3em] mr-1" />
-            {cartTotal.toFixed(2)}
+            {cartTotal.toFixed(3)}
           </span>
         </div>
         <div className="flex justify-between">
@@ -157,7 +157,7 @@ const StepReview = ({
             <span>Discount ({appliedCoupon.code})</span>
             <span className="flex items-center">
               -<DirhamIcon className="w-[1.2em] mx-1" />
-              {discountAmount.toFixed(2)}
+              {discountAmount.toFixed(3)}
             </span>
           </div>
         )}

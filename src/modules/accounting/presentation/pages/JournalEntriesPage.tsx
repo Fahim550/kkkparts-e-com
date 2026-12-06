@@ -124,12 +124,12 @@ export default function JournalEntriesPage() {
                       }} />
                     </div>
                     <div className="col-span-2">
-                      <Input type="number" min="0" className="h-9 text-right" value={line.debit === 0 ? '' : line.debit} onChange={e => {
+                      <Input type="number" min="0" step="0.001" className="h-9 text-right" value={line.debit === 0 ? '' : line.debit} onChange={e => {
                         const n = [...lines]; n[idx].debit = Number(e.target.value); n[idx].credit = 0; setLines(n);
                       }} />
                     </div>
                     <div className="col-span-2">
-                      <Input type="number" min="0" className="h-9 text-right" value={line.credit === 0 ? '' : line.credit} onChange={e => {
+                      <Input type="number" min="0" step="0.001" className="h-9 text-right" value={line.credit === 0 ? '' : line.credit} onChange={e => {
                         const n = [...lines]; n[idx].credit = Number(e.target.value); n[idx].debit = 0; setLines(n);
                       }} />
                     </div>
@@ -140,10 +140,10 @@ export default function JournalEntriesPage() {
                   <Button variant="outline" size="sm" onClick={handleAddLine}><Plus className="w-4 h-4 mr-2" /> Add Line</Button>
                   <div className="flex space-x-8 text-right font-mono font-semibold">
                     <div className={totalDebit !== totalCredit ? 'text-red-500' : 'text-green-600'}>
-                      Total Dr: ${totalDebit.toFixed(2)}
+                      Total Dr: OMR {totalDebit.toFixed(3)}
                     </div>
                     <div className={totalDebit !== totalCredit ? 'text-red-500' : 'text-green-600'}>
-                      Total Cr: ${totalCredit.toFixed(2)}
+                      Total Cr: OMR {totalCredit.toFixed(3)}
                     </div>
                   </div>
                 </div>
@@ -288,7 +288,7 @@ export default function JournalEntriesPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right font-mono font-bold">
-                          ${entryTotalDebit.toFixed(2)}
+                          OMR {entryTotalDebit.toFixed(3)}
                         </TableCell>
                       </TableRow>
 
@@ -305,8 +305,8 @@ export default function JournalEntriesPage() {
                                     <TableHead className="text-xs">Account Code & Name</TableHead>
                                     <TableHead className="text-xs">Account Type</TableHead>
                                     <TableHead className="text-xs">Line Narration</TableHead>
-                                    <TableHead className="text-xs text-right">Debit ($)</TableHead>
-                                    <TableHead className="text-xs text-right">Credit ($)</TableHead>
+                                    <TableHead className="text-xs text-right">Debit (OMR)</TableHead>
+                                    <TableHead className="text-xs text-right">Credit (OMR)</TableHead>
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -325,10 +325,10 @@ export default function JournalEntriesPage() {
                                         {line.narration || "—"}
                                       </TableCell>
                                       <TableCell className="text-right font-mono text-sm font-medium">
-                                        {Number(line.debit_amount) > 0 ? `$${Number(line.debit_amount).toFixed(2)}` : "—"}
+                                        {Number(line.debit_amount) > 0 ? `OMR ${Number(line.debit_amount).toFixed(3)}` : "—"}
                                       </TableCell>
                                       <TableCell className="text-right font-mono text-sm font-medium">
-                                        {Number(line.credit_amount) > 0 ? `$${Number(line.credit_amount).toFixed(2)}` : "—"}
+                                        {Number(line.credit_amount) > 0 ? `OMR ${Number(line.credit_amount).toFixed(3)}` : "—"}
                                       </TableCell>
                                     </TableRow>
                                   ))}

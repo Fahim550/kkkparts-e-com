@@ -320,7 +320,7 @@ export default function ProductsPage() {
                   <TableCell>{product.category?.name}</TableCell>
                   <TableCell>{product.brand?.name || "—"}</TableCell>
                   <TableCell className="font-semibold text-blue-600">
-                    {(product as any).price != null ? Number((product as any).price).toFixed(2) : "0.00"}
+                    {(product as any).price != null ? Number((product as any).price).toFixed(3) : "0.000"}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">

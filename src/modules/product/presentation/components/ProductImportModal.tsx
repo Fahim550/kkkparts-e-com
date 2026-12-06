@@ -508,10 +508,10 @@ export default function ProductImportModal({
                             </Badge>
                           </TableCell>
                           <TableCell className="text-xs font-mono">
-                            {r.salePrice.toFixed(2)}
+                            {r.salePrice.toFixed(3)}
                           </TableCell>
                           <TableCell className="text-xs font-mono text-muted-foreground">
-                            {r.purchasePrice.toFixed(2)}
+                            {r.purchasePrice.toFixed(3)}
                           </TableCell>
                           <TableCell className="text-xs font-semibold">
                             {r.openingStock}

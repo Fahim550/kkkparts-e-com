@@ -374,7 +374,7 @@ export default function SupplierDuePage() {
                     <Input
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       value={price}
                       onChange={(e) => setPrice(Number(e.target.value))}
                     />

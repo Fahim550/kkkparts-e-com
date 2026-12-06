@@ -162,7 +162,7 @@ export default function DealerOrdersPage() {
               </p>
               <div className="flex items-center gap-1 text-2xl font-extrabold text-gray-900 mt-0.5">
                 <DirhamIcon size={20} />
-                <span>{totalSpent.toLocaleString()}</span>
+                <span>{Number(totalSpent || 0).toFixed(3)}</span>
               </div>
             </div>
           </div>
@@ -257,7 +257,7 @@ export default function DealerOrdersPage() {
                           <td className="py-4 px-4 font-extrabold text-gray-900">
                             <div className="flex items-center gap-1">
                               <DirhamIcon size={14} />
-                              <span>{Number(o.total_amount).toLocaleString()}</span>
+                              <span>{Number(o.total_amount || 0).toFixed(3)}</span>
                             </div>
                           </td>
                           <td className="py-4 px-6 text-right space-x-2">
@@ -313,7 +313,7 @@ export default function DealerOrdersPage() {
                                           {(
                                             (Number(item.price) || 0) *
                                             (Number(item.quantity) || 1)
-                                          ).toLocaleString()}
+                                          ).toFixed(3)}
                                         </span>
                                       </div>
                                     </div>

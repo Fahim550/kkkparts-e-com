@@ -200,7 +200,7 @@ export default function PriceListsManager() {
                         <Input
                           type="number"
                           min="0"
-                          step="0.01"
+                          step="0.001"
                           value={editing.price}
                           onChange={(e) =>
                             setEditing((prev) =>
@@ -212,7 +212,7 @@ export default function PriceListsManager() {
                         />
                       ) : (
                         <span className="font-semibold text-green-600">
-                          {retailPrice > 0 ? `৳${retailPrice.toFixed(2)}` : (
+                          {retailPrice > 0 ? `OMR ${retailPrice.toFixed(3)}` : (
                             <span className="text-muted-foreground text-xs">Not set</span>
                           )}
                         </span>
@@ -225,7 +225,7 @@ export default function PriceListsManager() {
                         <Input
                           type="number"
                           min="0"
-                          step="0.01"
+                          step="0.001"
                           value={editing.dealer_price}
                           onChange={(e) =>
                             setEditing((prev) =>
@@ -236,7 +236,7 @@ export default function PriceListsManager() {
                         />
                       ) : (
                         <span className="font-semibold text-purple-600">
-                          {dealerPrice > 0 ? `৳${dealerPrice.toFixed(2)}` : (
+                          {dealerPrice > 0 ? `OMR ${dealerPrice.toFixed(3)}` : (
                             <span className="text-muted-foreground text-xs">Not set</span>
                           )}
                         </span>

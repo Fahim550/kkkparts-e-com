@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, ArrowRight, ChevronRight } from "lucide-react";
 import DirhamIcon from "@/components/DirhamIcon";
+import { formatOMR } from "@/lib/currency";
 
 export interface SearchProductItem {
   id: string;
@@ -205,12 +206,12 @@ export const HomeSearch = ({ products, isDealer }: HomeSearchProps) => {
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1">
                               <DirhamIcon />
-                              <span>{activePrice.toFixed(2)}</span>
+                              <span>{formatOMR(activePrice)}</span>
                             </span>
                             {product.originalPrice &&
                               product.originalPrice > activePrice && (
                                 <span className="text-[11px] text-muted-foreground line-through">
-                                  {Number(product.originalPrice).toFixed(2)}
+                                  {formatOMR(product.originalPrice)}
                                 </span>
                               )}
                           </div>

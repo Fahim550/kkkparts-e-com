@@ -116,7 +116,7 @@ export default function StockAdjustmentsPage() {
 
         // Auto-fill unit cost field with weighted average for negative adjustments
         if (isNegative && avg !== null) {
-          setAdjUnitCost(parseFloat(avg.toFixed(2)));
+          setAdjUnitCost(parseFloat(avg.toFixed(3)));
         }
       } catch (_e) {
         setAvgCost(null);
@@ -132,7 +132,7 @@ export default function StockAdjustmentsPage() {
   // When quantity switches to negative and avg cost is available, auto-fill
   useEffect(() => {
     if (isNegative && avgCost !== null && adjUnitCost === "") {
-      setAdjUnitCost(parseFloat(avgCost.toFixed(2)));
+      setAdjUnitCost(parseFloat(avgCost.toFixed(3)));
     }
     if (isPositive && adjUnitCost !== "" && typeof adjUnitCost === "number") {
       // keep what the user typed for positive
@@ -358,8 +358,8 @@ export default function StockAdjustmentsPage() {
                 <Input
                   type="number"
                   min="0"
-                  step="0.01"
-                  placeholder="0.00"
+                  step="0.001"
+                  placeholder="0.000"
                   value={adjUnitCost}
                   onChange={(e) =>
                     setAdjUnitCost(
@@ -382,7 +382,7 @@ export default function StockAdjustmentsPage() {
                 {isNegative && avgCost !== null && (
                   <p className="text-xs text-amber-700">
                     Auto-filled: weighted average cost is{" "}
-                    <strong>৳{avgCost.toFixed(2)}</strong> per unit. You can
+                    <strong>OMR {avgCost.toFixed(3)}</strong> per unit. You can
                     edit for your records.
                   </p>
                 )}
@@ -410,12 +410,12 @@ export default function StockAdjustmentsPage() {
                   <span>
                     {isPositive ? "📦 Adding" : "📉 Removing"}{" "}
                     <strong>{absQty}</strong> unit
-                    {absQty !== 1 ? "s" : ""} @ ৳
-                    {effectiveUnitCost.toFixed(2)} each
+                    {absQty !== 1 ? "s" : ""} @ OMR{" "}
+                    {effectiveUnitCost.toFixed(3)} each
                   </span>
                   <span className="font-bold">
-                    Inventory Value {isPositive ? "+" : "−"} ৳
-                    {totalImpact.toFixed(2)}
+                    Inventory Value {isPositive ? "+" : "−"} OMR{" "}
+                    {totalImpact.toFixed(3)}
                   </span>
                 </div>
               )}

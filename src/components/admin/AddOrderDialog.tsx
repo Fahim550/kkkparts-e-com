@@ -244,7 +244,7 @@ const AddOrderDialog = () => {
                         .filter((p) => p.is_active)
                         .map((p) => (
                           <option key={p.id} value={p.name}>
-                            {p.name} - OMR {p.price}
+                            {p.name} - OMR {Number(p.price || 0).toFixed(3)}
                           </option>
                         ))}
                     </select>
@@ -287,7 +287,7 @@ const AddOrderDialog = () => {
                       <Label className="font-body text-xs">Price</Label>
                       <Input
                         type="number"
-                        step="0.5"
+                        step="0.001"
                         value={item.price}
                         onChange={(e) =>
                           updateItem(index, "price", Number(e.target.value))
@@ -307,7 +307,7 @@ const AddOrderDialog = () => {
                 Total:{" "}
               </span>
               <span className="font-heading text-lg font-bold text-primary">
-                OMR {total}
+                OMR {total.toFixed(3)}
               </span>
             </div>
             <Button

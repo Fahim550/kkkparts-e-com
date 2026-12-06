@@ -89,13 +89,13 @@ export default function DiscountRulesManager() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Percentage">Percentage (%)</SelectItem>
-                      <SelectItem value="Fixed Amount">Fixed Amount ($)</SelectItem>
+                      <SelectItem value="Fixed Amount">Fixed Amount (OMR)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <Label>Value</Label>
-                  <Input type="number" min="0" step="0.01" value={value} onChange={e => setValue(Number(e.target.value))} />
+                  <Input type="number" min="0" step="0.001" value={value} onChange={e => setValue(Number(e.target.value))} />
                 </div>
               </div>
 

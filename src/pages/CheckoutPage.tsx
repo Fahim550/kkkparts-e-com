@@ -163,7 +163,7 @@ const CheckoutPage = () => {
         status: "pending",
         payment_method: "cod",
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? "Free" : "OMR " + shippingCharge})` : ""}${appliedCoupon ? `\nCoupon Applied: ${appliedCoupon.code} (-OMR ${discountAmount.toFixed(2)})` : ""}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? "Free" : "OMR " + Number(shippingCharge).toFixed(3)})` : ""}${appliedCoupon ? `\nCoupon Applied: ${appliedCoupon.code} (-OMR ${discountAmount.toFixed(3)})` : ""}`,
       });
       await markLeadCompleted();
 

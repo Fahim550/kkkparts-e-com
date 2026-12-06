@@ -183,15 +183,15 @@ export function ProductDetailModal({
                   </p>
                   <div className="flex items-end gap-3">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-sm text-gray-500 font-semibold">AED</span>
+                      <span className="text-sm text-gray-500 font-semibold">OMR</span>
                       <span className="text-4xl font-black text-gray-900">
-                        {wholesalePrice.toLocaleString()}
+                        {Number(wholesalePrice || 0).toFixed(3)}
                       </span>
                     </div>
                     {hasDealerDiscount && (
                       <div className="mb-1 flex items-center gap-2">
                         <span className="line-through text-sm text-gray-400">
-                          AED {p.price.toLocaleString()}
+                          OMR {Number(p.price || 0).toFixed(3)}
                         </span>
                         <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">
                           Partner Rate

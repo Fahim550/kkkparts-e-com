@@ -8,6 +8,7 @@ import { Product } from "@/data/products";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import DirhamIcon from "@/components/DirhamIcon";
+import { formatOMR } from "@/lib/currency";
 
 interface ProductCardProps {
   product: Product;
@@ -116,7 +117,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-[18px] text-blue-500 leading-none flex items-center gap-1">
-              <DirhamIcon /> <span>{activePrice.toFixed(2)}</span>
+              <DirhamIcon /> <span>{formatOMR(activePrice)}</span>
               {isDealer && product.dealerPrice != null && (
                 <span className="text-neon text-[10px] uppercase tracking-wider bg-neon/10 px-1 py-0.5 rounded ml-1">
                   Dealer Price
@@ -126,7 +127,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             {activeOriginalPrice != null && activeOriginalPrice > 0 && (
               <>
                 <span className="text-gray-400 font-medium line-through text-[14px] leading-none flex items-center gap-1">
-                  <DirhamIcon /> <span>{activeOriginalPrice.toFixed(2)}</span>
+                  <DirhamIcon /> <span>{formatOMR(activeOriginalPrice)}</span>
                 </span>
                 {discountPercentage > 0 && (
                   <span className="text-hot text-[12px] font-bold leading-none">

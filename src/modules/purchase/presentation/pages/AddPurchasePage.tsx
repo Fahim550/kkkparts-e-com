@@ -856,7 +856,8 @@ export default function AddPurchasePage() {
                   <TableCell className="p-1 border-r">
                     <Input 
                       type="number" 
-                      min="0" 
+                      min="0"
+                      step="0.001"
                       value={item.price || ''} 
                       onChange={e => updateItem(item.id, 'price', Number(e.target.value))}
                       className="border-0 shadow-none focus-visible:ring-1 text-right h-9 rounded bg-transparent"
@@ -866,6 +867,7 @@ export default function AddPurchasePage() {
                     <Input 
                       type="number" 
                       min="0"
+                      step="0.01"
                       value={item.discountPct || ''} 
                       onChange={e => updateItem(item.id, 'discountPct', Number(e.target.value))}
                       className="border-0 shadow-none focus-visible:ring-1 text-center h-9 rounded bg-transparent"
@@ -875,6 +877,7 @@ export default function AddPurchasePage() {
                      <Input 
                       type="number" 
                       min="0"
+                      step="0.001"
                       value={item.discountAmt || ''} 
                       onChange={e => updateItem(item.id, 'discountAmt', Number(e.target.value))}
                       className="border-0 shadow-none focus-visible:ring-1 text-right h-9 rounded bg-transparent"
@@ -884,6 +887,7 @@ export default function AddPurchasePage() {
                     <Input 
                       type="number" 
                       min="0"
+                      step="0.01"
                       value={item.taxPct || ''} 
                       onChange={e => updateItem(item.id, 'taxPct', Number(e.target.value))}
                       className="border-0 shadow-none focus-visible:ring-1 text-center h-9 rounded bg-transparent"
@@ -893,13 +897,14 @@ export default function AddPurchasePage() {
                     <Input 
                       type="number" 
                       min="0"
+                      step="0.001"
                       value={item.taxAmt || ''} 
                       onChange={e => updateItem(item.id, 'taxAmt', Number(e.target.value))}
                       className="border-0 shadow-none focus-visible:ring-1 text-right h-9 rounded bg-transparent"
                     />
                   </TableCell>
                   <TableCell className="text-right pr-4 font-medium align-middle">
-                    {item.amount.toFixed(2)}
+                    {item.amount.toFixed(3)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -915,10 +920,10 @@ export default function AddPurchasePage() {
                 <TableCell className="border-r"></TableCell>
                 <TableCell className="text-right border-r align-middle pr-4">TOTAL</TableCell>
                 <TableCell className="border-r"></TableCell>
-                <TableCell className="text-right border-r align-middle pr-4">{totalDiscount.toFixed(2)}</TableCell>
+                <TableCell className="text-right border-r align-middle pr-4">{totalDiscount.toFixed(3)}</TableCell>
                 <TableCell className="border-r"></TableCell>
-                <TableCell className="text-right border-r align-middle pr-4">{totalTax.toFixed(2)}</TableCell>
-                <TableCell className="text-right pr-4 align-middle">{items.reduce((sum, item) => sum + item.amount, 0).toFixed(2)}</TableCell>
+                <TableCell className="text-right border-r align-middle pr-4">{totalTax.toFixed(3)}</TableCell>
+                <TableCell className="text-right pr-4 align-middle">{items.reduce((sum, item) => sum + item.amount, 0).toFixed(3)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -951,13 +956,14 @@ export default function AddPurchasePage() {
               </div>
               <Input 
                 type="number" 
+                step="0.001"
                 value={roundOffAmount === 0 ? '' : roundOffAmount} 
                 onChange={e => setRoundOffAmount(Number(e.target.value))}
                 className="w-24 h-9 text-right bg-transparent border-gray-300 shadow-none"
               />
               <div className="flex items-center w-full sm:w-56 bg-muted/20 border border-gray-300 rounded overflow-hidden">
                 <span className="px-3 py-1.5 font-bold text-muted-foreground border-r bg-muted/10 w-20 text-center whitespace-nowrap">Total</span>
-                <span className="px-3 py-1.5 font-bold flex-1 text-right">{totalAmount.toFixed(2)}</span>
+                <span className="px-3 py-1.5 font-bold flex-1 text-right">{totalAmount.toFixed(3)}</span>
               </div>
             </div>
 
@@ -972,7 +978,7 @@ export default function AddPurchasePage() {
                     if (!checked) {
                       setReceivedAmount(0);
                     } else if (receivedAmount === 0) {
-                      setReceivedAmount(totalAmount);
+                      setReceivedAmount(Number(totalAmount.toFixed(3)));
                     }
                   }} 
                 />
@@ -980,6 +986,7 @@ export default function AddPurchasePage() {
               </div>
               <Input 
                 type="number" 
+                step="0.001"
                 value={receivedAmount === 0 ? '' : receivedAmount} 
                 onChange={e => {
                   const val = Number(e.target.value);
@@ -994,7 +1001,7 @@ export default function AddPurchasePage() {
             
             <div className="flex justify-end pr-3">
               <span className="font-bold mr-6 whitespace-nowrap">Balance</span>
-              <span className="font-bold min-w-[3rem] text-right">{balance.toFixed(2)}</span>
+              <span className="font-bold min-w-[3rem] text-right">{balance.toFixed(3)}</span>
             </div>
 
             <div className="flex justify-end gap-3 pt-2">

@@ -380,10 +380,10 @@ export default function GoodsReceivePage() {
                                 )}
                               </TableCell>
                               <TableCell className="text-right">
-                                ${it.unit_cost}
+                                OMR {Number(it.unit_cost || 0).toFixed(3)}
                               </TableCell>
                               <TableCell className="text-right font-bold">
-                                ${(it.quantity_received * it.unit_cost).toFixed(2)}
+                                OMR {(Number(it.quantity_received || 0) * Number(it.unit_cost || 0)).toFixed(3)}
                               </TableCell>
                             </TableRow>
                           );

@@ -203,7 +203,7 @@ export default function CustomersManager() {
                   <div className="text-sm">{customer.contact_phone}</div>
                   <div className="text-xs text-muted-foreground">{customer.contact_email}</div>
                 </TableCell>
-                <TableCell className="text-right font-mono">${Number(customer.credit_limit).toFixed(2)}</TableCell>
+                <TableCell className="text-right font-mono">OMR {Number(customer.credit_limit || 0).toFixed(3)}</TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm" onClick={() => handleEdit(customer)}>
                     <Edit className="w-4 h-4" />

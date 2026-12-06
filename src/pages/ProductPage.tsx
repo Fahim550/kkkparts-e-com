@@ -343,7 +343,7 @@ const ProductPage = () => {
               <div className="flex flex-wrap items-end gap-4 mb-8">
                 <span className="font-heading text-3xl md:text-4xl font-black text-gray-900 tracking-tight flex items-center">
                   <DirhamIcon className="mr-2" />
-                  {Number(displayPrice || 0).toFixed(2)}
+                  {Number(displayPrice || 0).toFixed(3)}
                 </span>
                 {isDealer &&
                   product.dealerPrice != null &&
@@ -356,7 +356,7 @@ const ProductPage = () => {
                   <div className="flex items-center gap-3 mb-1.5">
                     <span className="font-body text-lg font-bold text-gray-400 line-through decoration-gray-300 flex items-center">
                       <DirhamIcon className="mr-1 opacity-50" />
-                      {Number(product.originalPrice).toFixed(2)}
+                      {Number(product.originalPrice).toFixed(3)}
                     </span>
                     <span className="bg-red-500 text-white px-2.5 py-1 text-[11px] font-black tracking-widest uppercase rounded-sm">
                       {Math.round(
