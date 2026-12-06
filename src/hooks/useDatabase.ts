@@ -16,6 +16,14 @@ export type DbBanner = Database["public"]["Tables"]["banners"]["Row"];
 export type DbBannerInsert = Database["public"]["Tables"]["banners"]["Insert"];
 export type DbSettings = Database["public"]["Tables"]["site_settings"]["Row"];
 
+function invalidateAllProductCaches(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["products"] });
+  qc.invalidateQueries({ queryKey: ["products", "active"] });
+  qc.invalidateQueries({ queryKey: ["products", "templates"] });
+  qc.invalidateQueries({ queryKey: ["pos-price-list-items"] });
+  qc.invalidateQueries({ queryKey: ["pos-warehouse-stock"] });
+}
+
 // ==================== PRODUCTS ====================
 export const useProducts = () =>
   useQuery({
@@ -23,13 +31,15 @@ export const useProducts = () =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, categories(name), brands(name), product_variations(*, stock_balances(*, warehouse_bins(*)))");
+        .select("*, categories(name), brands(name), product_variations(*, stock_balances(*, warehouse_bins(*)))")
+        .order("created_at", { ascending: false });
 
       if (error) {
         console.warn("Error fetching products:", error);
         const { data: fallbackData } = await supabase
           .from("products")
-          .select("*");
+          .select("*")
+          .order("created_at", { ascending: false });
         return fallbackData || [];
       }
       return data || [];
@@ -43,14 +53,16 @@ export const useActiveProducts = () =>
       const { data, error } = await supabase
         .from("products")
         .select("*, categories(name,slug), brands(name), product_variations(*)")
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
 
       if (error) {
         console.warn("Error fetching active products:", error);
         const { data: fallbackData } = await supabase
           .from("products")
           .select("*")
-          .eq("is_active", true);
+          .eq("is_active", true)
+          .order("created_at", { ascending: false });
         return fallbackData || [];
       }
       return data || [];
@@ -85,8 +97,7 @@ export const useAddProduct = () => {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
-      qc.invalidateQueries({ queryKey: ["products", "active"] });
+      invalidateAllProductCaches(qc);
     },
   });
 };
@@ -108,8 +119,7 @@ export const useUpdateProduct = () => {
       return data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
-      qc.invalidateQueries({ queryKey: ["products", "active"] });
+      invalidateAllProductCaches(qc);
     },
   });
 };
@@ -122,8 +132,7 @@ export const useDeleteProduct = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
-      qc.invalidateQueries({ queryKey: ["products", "active"] });
+      invalidateAllProductCaches(qc);
     },
   });
 };

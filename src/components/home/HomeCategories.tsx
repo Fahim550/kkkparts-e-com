@@ -69,7 +69,7 @@ export const HomeCategories = ({ categories }: HomeCategoriesProps) => {
                   </div>
 
                   <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-neon text-white group-hover:bg-white group-hover:text-blue-600 flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm group-hover:scale-105">
-https://kkkparts.com/admin/products                    <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
+<ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
                   </div>
                 </div>
               </Link>

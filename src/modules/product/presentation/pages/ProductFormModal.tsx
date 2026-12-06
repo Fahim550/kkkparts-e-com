@@ -189,7 +189,7 @@ export default function ProductFormModal({
     formState: { errors },
   } = useForm<ProductFormData>({
     resolver: zodResolver(ProductSchema),
-    defaultValues: { is_active: true, has_variants: false, images: [] },
+    defaultValues: { is_active: true, has_variants: false, is_new: true, images: [] },
   });
 
   const galleryImages = watch("images") || [];
@@ -239,7 +239,7 @@ export default function ProductFormModal({
       setValue("is_trending", (product as any).is_trending ?? false);
       setValue("is_new", (product as any).is_new ?? false);
     } else {
-      reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: false });
+      reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: true });
       if (isOpen) {
         setShowOpeningStock(false);
         setSupplierId("");

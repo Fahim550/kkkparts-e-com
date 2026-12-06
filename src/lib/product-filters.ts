@@ -60,6 +60,61 @@ export function filterByArchiveStatus<T extends { is_active?: boolean | null }>(
   return items;
 }
 
+export interface ProductTimestampSortable {
+  created_at?: string | null;
+  createdAt?: string | null;
+}
+
+/**
+ * Parses `created_at` or `createdAt` safely into epoch milliseconds for sorting.
+ */
+export function getProductCreatedAtMs(
+  item: ProductTimestampSortable | null | undefined,
+): number {
+  const raw = item?.created_at ?? item?.createdAt;
+  if (!raw) return 0;
+  const ms = new Date(raw).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+/**
+ * Returns a cloned list ordered strictly newest-first (`created_at DESC`).
+ */
+export function sortProductsNewestFirst<T extends ProductTimestampSortable>(
+  items: T[] | null | undefined,
+): T[] {
+  if (!Array.isArray(items)) return [];
+  return [...items].sort(
+    (a, b) => getProductCreatedAtMs(b) - getProductCreatedAtMs(a),
+  );
+}
+
+/**
+ * Builds the storefront "New Additions / Latest Stock" sequence:
+ * items flagged as New Arrivals (`is_new` / `isNew`) appear first newest-to-oldest,
+ * followed by remaining latest products sorted newest-to-oldest.
+ */
+export function selectNewAdditionsProducts<
+  T extends ProductTimestampSortable & {
+    is_new?: boolean | null;
+    isNew?: boolean | null;
+  },
+>(items: T[] | null | undefined): T[] {
+  const newestFirst = sortProductsNewestFirst(items);
+  const flaggedNew: T[] = [];
+  const rest: T[] = [];
+
+  for (const item of newestFirst) {
+    if (item?.is_new || item?.isNew) {
+      flaggedNew.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+
+  return [...flaggedNew, ...rest];
+}
+
 const TRANSACTIONAL_REASON_LABELS: {
   key: keyof Pick<
     ProductDependencyBreakdown,

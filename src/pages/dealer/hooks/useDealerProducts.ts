@@ -4,7 +4,7 @@ import { products as staticProducts } from "@/data/products";
 import { useCategories } from "@/hooks/useCategories";
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { supabase } from "@/integrations/supabase/client";
-import { filterActiveProducts } from "@/lib/product-filters";
+import { filterActiveProducts, sortProductsNewestFirst } from "@/lib/product-filters";
 import { useStock } from "@/modules/warehouse/presentation/hooks/useStock";
 import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 import { resolveProductImages } from "@/lib/product-images";
@@ -248,6 +248,7 @@ export function useDealerProducts(
         id: String(p.id),
         name: String(p.name || p.title || "Part Item"),
         brand: resolvedBrand,
+        itemCode: p.item_code ? String(p.item_code) : "",
         price: basePrice,
         originalPrice: p.original_price ? Number(p.original_price) : undefined,
         dealerPrice,
@@ -261,28 +262,40 @@ export function useDealerProducts(
         rating: Number(p.rating) || 5,
         reviews: Number(p.reviews) || 10,
         stock: finalStock,
+        isNew: Boolean(p.is_new),
+        createdAt: p.created_at || "",
       };
     });
   }, [dbProducts, categoriesData, priceLists, priceListItems, activeBalances]);
 
+  const orderedProducts = useMemo(
+    () => sortProductsNewestFirst(allProducts),
+    [allProducts],
+  );
+
   const filteredProducts = useMemo(() => {
-    const list = Array.isArray(allProducts) ? allProducts : [];
+    const list = Array.isArray(orderedProducts) ? orderedProducts : [];
     const term = (searchTerm || "").toLowerCase().trim();
 
     return list.filter((p: CartProduct) => {
       const pName = String(p.name || "").toLowerCase();
       const pBrand = String(p.brand || "").toLowerCase();
       const pCat = String(p.category || "").toLowerCase();
+      const pCode = String(p.itemCode || "").toLowerCase();
 
       const matchesSearch =
-        !term || pName.includes(term) || pBrand.includes(term) || pCat.includes(term);
+        !term ||
+        pName.includes(term) ||
+        pBrand.includes(term) ||
+        pCat.includes(term) ||
+        pCode.includes(term);
 
       const matchesCat =
         selectedCategory === "all" || !selectedCategory || pCat === selectedCategory.toLowerCase();
 
       return matchesSearch && matchesCat;
     });
-  }, [allProducts, searchTerm, selectedCategory]);
+  }, [orderedProducts, searchTerm, selectedCategory]);
 
   return {
     warehouses,

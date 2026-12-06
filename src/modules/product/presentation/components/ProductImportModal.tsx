@@ -40,6 +40,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { ProductImportService } from "../../application/services/product-import.service";
 import {
   ImportPreviewData,
@@ -61,6 +62,7 @@ export default function ProductImportModal({
   onOpenChange,
   onImportSuccess,
 }: ProductImportModalProps) {
+  const queryClient = useQueryClient();
   const { warehouses = [] } = useWarehouses();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -179,6 +181,13 @@ export default function ProductImportModal({
 
       setResult(importResult);
       setStep("completed");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+        queryClient.invalidateQueries({ queryKey: ["products", "active"] }),
+        queryClient.invalidateQueries({ queryKey: ["products", "templates"] }),
+        queryClient.invalidateQueries({ queryKey: ["pos-warehouse-stock"] }),
+        queryClient.invalidateQueries({ queryKey: ["pos-price-list-items"] }),
+      ]);
       toast.success(
         `Import complete! ${importResult.insertedCount} inserted, ${importResult.updatedCount} updated.`
       );

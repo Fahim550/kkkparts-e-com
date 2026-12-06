@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { Search, SlidersHorizontal, Loader2, Menu, LayoutGrid, ShieldCheck, ArrowRightLeft } from "lucide-react";
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { useActiveCategories } from "@/hooks/useCategories";
+import { getProductCreatedAtMs } from "@/lib/product-filters";
 import { resolveProductImages } from "@/lib/product-images";
 import { useLanguage } from "@/context/LanguageContext";
 import ProductCard from "@/components/ProductCard";
@@ -17,6 +18,7 @@ const ShopPage = () => {
   const { t } = useLanguage();
   const categoryFilter = searchParams.get("category") || "";
   const searchParam = searchParams.get("search") || "";
+  const filterParam = searchParams.get("filter") || "";
   const [search, setSearch] = useState(searchParam);
 
   useEffect(() => {
@@ -25,17 +27,30 @@ const ShopPage = () => {
 
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 0]);
   const [showFilters, setShowFilters] = useState(false);
-  const [filterType, setFilterType] = useState<string>("all");
+  const [filterType, setFilterType] = useState<string>(filterParam || "all");
   const [sortBy, setSortBy] = useState<string>("newest");
+
+  useEffect(() => {
+    if (filterParam === "new" || filterParam === "featured" || filterParam === "all") {
+      setFilterType(filterParam);
+    } else if (!filterParam) {
+      setFilterType("all");
+    }
+  }, [filterParam]);
 
   const products = useMemo(() => {
     return (
       dbProducts.map((p: any) => {
         const { image: imageUrl, images } = resolveProductImages(p, "/placeholder.svg");
+        const skus = Array.isArray(p.product_variations)
+          ? p.product_variations.map((v: any) => `${v.sku || ""} ${v.barcode || ""}`).join(" ")
+          : "";
         return {
           id: p.id,
           name: p.name,
           brand: p.brand || p.brands?.name || "",
+          itemCode: p.item_code || "",
+          skus,
           price: Number(p.price) || 0,
           originalPrice: p.original_price ? Number(p.original_price) : undefined,
           dealerPrice: p.dealer_price ? Number(p.dealer_price) : undefined,
@@ -54,13 +69,14 @@ const ShopPage = () => {
           isTrending: p.is_trending || false,
           isNew: p.is_new || false,
           isOffer: (p as any).is_offer || false,
+          createdAt: p.created_at || "",
         };
       }) || []
     );
   }, [dbProducts]);
 
   const filtered = useMemo(() => {
-    let result = products.filter((p) => {
+    const result = products.filter((p) => {
       if (categoryFilter && p.category !== categoryFilter) return false;
       
       if (filterType === 'new' && !p.isNew) return false;
@@ -68,9 +84,9 @@ const ShopPage = () => {
 
       if (search) {
         const searchTerms = search.toLowerCase().split(/\s+/).filter(Boolean);
-        const nameAndBrand = `${p.name} ${p.brand}`.toLowerCase();
+        const searchable = `${p.name} ${p.brand} ${p.itemCode} ${p.skus} ${p.description}`.toLowerCase();
         const matchesAll = searchTerms.every((term) =>
-          nameAndBrand.includes(term),
+          searchable.includes(term),
         );
         if (!matchesAll) return false;
       }
@@ -79,17 +95,26 @@ const ShopPage = () => {
       return true;
     });
 
-    return result.sort((a, b) => {
+    return [...result].sort((a, b) => {
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
-      // Default to newest (can sort by id descending)
-      return b.id - a.id;
+      return getProductCreatedAtMs(b) - getProductCreatedAtMs(a);
     });
   }, [products, categoryFilter, search, priceRange, filterType, sortBy]);
 
+  const setFilter = (nextFilter: "all" | "new" | "featured") => {
+    setFilterType(nextFilter);
+    const next = new URLSearchParams(searchParams);
+    if (nextFilter === "all") next.delete("filter");
+    else next.set("filter", nextFilter);
+    setSearchParams(next);
+  };
+
   const setCategory = (cat: string) => {
-    if (cat) setSearchParams({ category: cat });
-    else setSearchParams({});
+    const next = new URLSearchParams(searchParams);
+    if (cat) next.set("category", cat);
+    else next.delete("category");
+    setSearchParams(next);
     setShowFilters(false);
   };
 
@@ -148,9 +173,9 @@ const ShopPage = () => {
                   Explore our full catalog of premium merchandise and apparel.
                 </p>
                 <div className="flex flex-wrap gap-2 mt-6">
-                  <button onClick={() => setFilterType('all')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'all' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>All Parts</button>
-                  <button onClick={() => setFilterType('new')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'new' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>New Arrivals</button>
-                  <button onClick={() => setFilterType('featured')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'featured' ? 'bg-[#5D3A5D] text-white border border-[#5D3A5D] hover:bg-[#4a2e4a]' : 'bg-white border border-gray-900 text-gray-900 hover:bg-gray-50'}`}>Featured</button>
+                  <button onClick={() => setFilter('all')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'all' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>All Parts</button>
+                  <button onClick={() => setFilter('new')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'new' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>New Arrivals</button>
+                  <button onClick={() => setFilter('featured')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'featured' ? 'bg-[#5D3A5D] text-white border border-[#5D3A5D] hover:bg-[#4a2e4a]' : 'bg-white border border-gray-900 text-gray-900 hover:bg-gray-50'}`}>Featured</button>
                 </div>
               </div>
               

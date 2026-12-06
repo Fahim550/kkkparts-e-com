@@ -3,7 +3,10 @@ import {
   filterActiveProducts,
   filterByArchiveStatus,
   finalizeDependencyBreakdown,
+  getProductCreatedAtMs,
   ProductDeleteBlockedError,
+  selectNewAdditionsProducts,
+  sortProductsNewestFirst,
 } from "@/lib/product-filters";
 
 const baseEmptyCounts = {
@@ -96,5 +99,34 @@ describe("product-filters helpers", () => {
     });
     expect(offsettingWarehouses.canDelete).toBe(false);
     expect(offsettingWarehouses.blockingReasons).toHaveLength(1);
+  });
+
+  it("sorts newest products first and prioritizes New Arrivals by created_at DESC", () => {
+    const unordered = [
+      { id: "old-new", is_new: true, created_at: "2026-09-14T07:30:00Z" },
+      { id: "mid-std", is_new: false, created_at: "2026-11-16T17:06:45Z" },
+      { id: "brand-new", is_new: true, created_at: "2026-12-06T15:20:00Z" },
+      { id: "invalid-date", is_new: false, createdAt: "not-a-date" },
+    ];
+
+    expect(getProductCreatedAtMs({ created_at: "not-a-date" })).toBe(0);
+
+    const newest = sortProductsNewestFirst(unordered);
+    expect(newest.map((p) => p.id)).toEqual([
+      "brand-new",
+      "mid-std",
+      "old-new",
+      "invalid-date",
+    ]);
+    // Verify original array wasn't mutated
+    expect(unordered[0].id).toBe("old-new");
+
+    const additions = selectNewAdditionsProducts(unordered);
+    expect(additions.map((p) => p.id)).toEqual([
+      "brand-new",
+      "old-new",
+      "mid-std",
+      "invalid-date",
+    ]);
   });
 });

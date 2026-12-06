@@ -56,7 +56,7 @@ const emptyForm = {
   location: "",
   is_active: true,
   is_trending: false,
-  is_new: false,
+  is_new: true,
   is_offer: false,
 };
 

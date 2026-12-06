@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useActiveProducts, useActiveBanners } from "@/hooks/useDatabase";
 import { useActiveCategories } from "@/hooks/useCategories";
+import { selectNewAdditionsProducts, sortProductsNewestFirst } from "@/lib/product-filters";
 import { resolveProductImages } from "@/lib/product-images";
 
 const fallbackImage =
@@ -30,41 +31,43 @@ const Index = () => {
   const [visibleNewCount, setVisibleNewCount] = useState(14);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const products = dbProducts.map((p: any) => {
-    const { image: imageUrl, images } = resolveProductImages(p, fallbackImage);
-    return {
-      id: p.id,
-      name: p.name,
-      brand: p.brand || p.brands?.name || "",
-      itemCode: p.item_code || "",
-      price: Number(p.price) || 0,
-      originalPrice: p.original_price ? Number(p.original_price) : undefined,
-      dealerPrice: p.dealer_price ? Number(p.dealer_price) : undefined,
-      dealerOriginalPrice: p.dealer_original_price
-        ? Number(p.dealer_original_price)
-        : undefined,
-      category: (p.category?.slug || p.categories?.slug || p.category) as any,
-      categoryName: p.categories?.name || "",
-      image: imageUrl,
-      images,
-      stock: p.stock || 0,
-      sizes: p.sizes || [],
-      colors: p.colors || [],
-      description: p.description || "",
-      rating: Number(p.rating) || 4.5,
-      reviews: p.reviews || 0,
-      isTrending: p.is_trending || false,
-      isNew: p.is_new || false,
-      isOffer: p.is_offer || false,
-    };
-  });
+  const products = sortProductsNewestFirst(
+    dbProducts.map((p: any) => {
+      const { image: imageUrl, images } = resolveProductImages(p, fallbackImage);
+      return {
+        id: p.id,
+        name: p.name,
+        brand: p.brand || p.brands?.name || "",
+        itemCode: p.item_code || "",
+        price: Number(p.price) || 0,
+        originalPrice: p.original_price ? Number(p.original_price) : undefined,
+        dealerPrice: p.dealer_price ? Number(p.dealer_price) : undefined,
+        dealerOriginalPrice: p.dealer_original_price
+          ? Number(p.dealer_original_price)
+          : undefined,
+        category: (p.category?.slug || p.categories?.slug || p.category) as any,
+        categoryName: p.categories?.name || "",
+        image: imageUrl,
+        images,
+        stock: p.stock || 0,
+        sizes: p.sizes || [],
+        colors: p.colors || [],
+        description: p.description || "",
+        rating: Number(p.rating) || 4.5,
+        reviews: p.reviews || 0,
+        isTrending: p.is_trending || false,
+        isNew: p.is_new || false,
+        isOffer: p.is_offer || false,
+        createdAt: p.created_at || "",
+      };
+    }),
+  );
 
   const trendingFiltered = products.filter((p) => p.isTrending);
   const trendingProducts =
     trendingFiltered.length > 0 ? trendingFiltered : products;
 
-  const newFiltered = products.filter((p) => p.isNew);
-  const newProducts = newFiltered.length > 0 ? newFiltered : products;
+  const newProducts = selectNewAdditionsProducts(products);
 
   // Lazy loading for new products
   useEffect(() => {
@@ -110,7 +113,7 @@ const Index = () => {
               </h2>
             </div>
             <Link
-              to="/parts"
+              to="/parts?filter=featured"
               className="flex items-center gap-1.5 sm:gap-2 font-body text-[10px] sm:text-xs font-bold tracking-wider sm:tracking-[0.1em] text-gray-900 hover:text-neon transition-all group shrink-0 pb-0.5 sm:pb-0"
             >
               {t("trending.view_all")}{" "}
@@ -149,7 +152,7 @@ const Index = () => {
               </h2>
             </div>
             <Link
-              to="/parts"
+              to="/parts?filter=new"
               className="flex items-center gap-1.5 sm:gap-2 font-body text-[10px] sm:text-xs font-bold tracking-wider sm:tracking-[0.1em] text-gray-900 hover:text-neon transition-all group shrink-0 pb-0.5 sm:pb-0"
             >
               {t("trending.view_all")}{" "}

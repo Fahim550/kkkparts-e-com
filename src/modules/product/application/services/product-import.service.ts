@@ -427,10 +427,10 @@ export class ProductImportService {
               savedProductId = updated?.id || existing.id;
               result.updatedCount++;
             } else {
-              // Insert new product
+              // Insert new product (automatically marked as New Arrival so it appears first in New Additions)
               const { data: inserted, error: insertErr } = await supabase
                 .from("products")
-                .insert(productData)
+                .insert({ ...productData, is_new: true })
                 .select("id")
                 .single();
 

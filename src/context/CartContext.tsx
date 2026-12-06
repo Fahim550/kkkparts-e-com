@@ -26,6 +26,8 @@ export interface CartProduct {
   isTrending?: boolean;
   isNew?: boolean;
   isOffer?: boolean;
+  createdAt?: string;
+  itemCode?: string;
 }
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
