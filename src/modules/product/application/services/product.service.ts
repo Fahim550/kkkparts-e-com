@@ -40,6 +40,10 @@ export class ProductService {
     } as UpdateProductDTO);
   }
 
+  static async setProductActive(id: string, isActive: boolean): Promise<Product> {
+    return await ProductRepository.setTemplateActive(id, isActive);
+  }
+
   static async deleteProductTemplate(id: string): Promise<void> {
     return await ProductRepository.deleteTemplate(id);
   }

@@ -12,6 +12,22 @@ export const PRODUCT_KEYS = {
   templateDetail: (id: string) => ["products", "templates", id] as const,
 };
 
+function invalidateProductCatalogQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  templateId?: string,
+) {
+  queryClient.invalidateQueries({ queryKey: PRODUCT_KEYS.templates });
+  queryClient.invalidateQueries({ queryKey: ["products"] });
+  queryClient.invalidateQueries({ queryKey: ["products", "active"] });
+  queryClient.invalidateQueries({ queryKey: ["pos-price-list-items"] });
+  queryClient.invalidateQueries({ queryKey: ["pos-warehouse-stock"] });
+  if (templateId) {
+    queryClient.invalidateQueries({
+      queryKey: PRODUCT_KEYS.templateDetail(templateId),
+    });
+  }
+}
+
 export function useProductTemplates() {
   return useQuery({
     queryKey: PRODUCT_KEYS.templates,
@@ -35,7 +51,7 @@ export function useCreateProductTemplate() {
     mutationFn: (data: CreateProductDTO) =>
       ProductService.createProductTemplate(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCT_KEYS.templates });
+      invalidateProductCatalogQueries(queryClient);
     },
   });
 }
@@ -46,10 +62,18 @@ export function useUpdateProductTemplate() {
     mutationFn: (data: UpdateProductDTO) =>
       ProductService.updateProductTemplate(data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: PRODUCT_KEYS.templates });
-      queryClient.invalidateQueries({
-        queryKey: PRODUCT_KEYS.templateDetail(variables.id),
-      });
+      invalidateProductCatalogQueries(queryClient, variables.id);
+    },
+  });
+}
+
+export function useSetProductActive() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      ProductService.setProductActive(id, isActive),
+    onSuccess: (_, variables) => {
+      invalidateProductCatalogQueries(queryClient, variables.id);
     },
   });
 }
@@ -59,7 +83,7 @@ export function useDeleteProductTemplate() {
   return useMutation({
     mutationFn: (id: string) => ProductService.deleteProductTemplate(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCT_KEYS.templates });
+      invalidateProductCatalogQueries(queryClient);
     },
   });
 }
@@ -98,7 +122,7 @@ export function useDeleteProductVariation() {
   return useMutation({
     mutationFn: (id: string) => ProductService.deleteProductVariation(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCT_KEYS.templates });
+      invalidateProductCatalogQueries(queryClient);
     },
   });
 }

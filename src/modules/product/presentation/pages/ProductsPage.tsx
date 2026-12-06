@@ -1,3 +1,12 @@
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,27 +17,58 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  type ArchiveFilterTab,
+  filterByArchiveStatus,
+  ProductDeleteBlockedError,
+  type ProductDependencyBreakdown,
+} from "@/lib/product-filters";
 import { buildProductGalleryList } from "@/lib/product-images";
-import { Box, Edit, FileSpreadsheet, ImageIcon, Plus, RefreshCw, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Archive,
+  Box,
+  Edit,
+  FileSpreadsheet,
+  ImageIcon,
+  Loader2,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { ProductTemplateWithDetails } from "../../domain/types";
 import ProductImportModal from "../components/ProductImportModal";
 import {
   useDeleteProductTemplate,
   useProductTemplates,
+  useSetProductActive,
 } from "../hooks/useProducts";
 import ProductFormModal from "./ProductFormModal";
+
+interface ArchivePromptState {
+  product: ProductTemplateWithDetails;
+  breakdown: ProductDependencyBreakdown;
+}
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products, isLoading, isError, refetch } = useProductTemplates();
   const deleteProduct = useDeleteProductTemplate();
+  const setProductActive = useSetProductActive();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductTemplateWithDetails | null>(null);
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [archiveTab, setArchiveTab] = useState<ArchiveFilterTab>("active");
+  const [deleteTarget, setDeleteTarget] = useState<ProductTemplateWithDetails | null>(null);
+  const [archivePrompt, setArchivePrompt] = useState<ArchivePromptState | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     const q = searchParams.get("search");
@@ -37,26 +77,85 @@ export default function ProductsPage() {
     }
   }, [searchParams]);
 
-  const filteredProducts = products?.filter((p) => {
-    const q = search.trim().toLowerCase();
+  const { activeCount, archivedCount, totalCount } = useMemo(() => {
+    const list = products || [];
+    const active = list.filter((p) => p.is_active !== false).length;
+    const archived = list.length - active;
+    return { activeCount: active, archivedCount: archived, totalCount: list.length };
+  }, [products]);
+
+  const matchesSearch = (p: ProductTemplateWithDetails, query: string) => {
+    const q = query.trim().toLowerCase();
     if (!q) return true;
-    return (
-      (p.name && p.name.toLowerCase().includes(q)) || 
-      (p.item_code && p.item_code.toLowerCase().includes(q)) ||
-      (p.brand?.name && p.brand.name.toLowerCase().includes(q)) ||
-      (p.category?.name && p.category.name.toLowerCase().includes(q)) ||
-      (p.variations && p.variations.some((v: any) => v.sku && v.sku.toLowerCase().includes(q)))
+    return Boolean(
+      (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.item_code && p.item_code.toLowerCase().includes(q)) ||
+        (p.brand?.name && p.brand.name.toLowerCase().includes(q)) ||
+        (p.category?.name && p.category.name.toLowerCase().includes(q)) ||
+        (p.variations &&
+          p.variations.some((v: any) => v.sku && v.sku.toLowerCase().includes(q))),
     );
-  }) || [];
+  };
+
+  const tabProducts = useMemo(
+    () => filterByArchiveStatus(products, archiveTab),
+    [products, archiveTab],
+  );
+
+  const filteredProducts = useMemo(
+    () => tabProducts.filter((p) => matchesSearch(p, search)),
+    [tabProducts, search],
+  );
+
+  const archivedSearchMatches = useMemo(() => {
+    if (!search.trim() || archiveTab !== "active") return 0;
+    return filterByArchiveStatus(products, "archived").filter((p) =>
+      matchesSearch(p, search),
+    ).length;
+  }, [products, search, archiveTab]);
 
   const handleEdit = (product: ProductTemplateWithDetails) => {
     setEditingProduct(product);
     setIsOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this product? All variations will be deleted too.")) {
-      await deleteProduct.mutateAsync(id);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    try {
+      await deleteProduct.mutateAsync(target.id);
+      toast.success(`"${target.name}" was deleted permanently.`);
+      setDeleteTarget(null);
+    } catch (error: any) {
+      setDeleteTarget(null);
+      if (error instanceof ProductDeleteBlockedError) {
+        setArchivePrompt({
+          product: target,
+          breakdown: error.breakdown,
+        });
+        return;
+      }
+      toast.error(error?.message || "Failed to delete product.");
+    }
+  };
+
+  const handleSetActiveStatus = async (
+    product: ProductTemplateWithDetails,
+    nextActive: boolean,
+  ) => {
+    try {
+      setTogglingId(product.id);
+      await setProductActive.mutateAsync({ id: product.id, isActive: nextActive });
+      toast.success(
+        nextActive
+          ? `"${product.name}" restored to Active catalog.`
+          : `"${product.name}" archived (hidden from POS, Sales & Storefront).`,
+      );
+      setArchivePrompt(null);
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to update product status.");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -84,34 +183,60 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mb-4">
-        <div className="relative max-w-sm w-full">
-          <Input 
-            placeholder="Search by product name, code, brand..." 
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setSearchParams(e.target.value ? { search: e.target.value } : {});
-            }}
-            className="pr-8"
-          />
-          {search && (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="inline-flex items-center rounded-lg border bg-muted/40 p-1 w-fit">
+          {(
+            [
+              { id: "active", label: `Active (${activeCount})` },
+              { id: "archived", label: `Archived (${archivedCount})` },
+              { id: "all", label: `All (${totalCount})` },
+            ] as const
+          ).map((tab) => (
             <button
-              onClick={() => {
-                setSearch("");
-                setSearchParams({});
-              }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              key={tab.id}
+              type="button"
+              onClick={() => setArchiveTab(tab.id)}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                archiveTab === tab.id
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              <X className="w-3.5 h-3.5" />
+              {tab.label}
             </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="relative w-full sm:w-80">
+            <Input
+              placeholder="Search by product name, code, brand..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSearchParams(e.target.value ? { search: e.target.value } : {});
+              }}
+              className="pr-8"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setSearchParams({});
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {search && (
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              Found {filteredProducts.length} product{filteredProducts.length !== 1 ? "s" : ""}
+            </span>
           )}
         </div>
-        {search && (
-          <span className="text-xs text-muted-foreground">
-            Found {filteredProducts.length} product{filteredProducts.length !== 1 ? "s" : ""}
-          </span>
-        )}
       </div>
 
       <div className="border rounded-md">
@@ -211,20 +336,48 @@ export default function ProductsPage() {
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEdit(product)}
-                    >
-                      <Edit className="w-4 h-4 text-blue-500" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDelete(product.id)}
-                    >
-                      <Trash2 className="w-4 h-4 text-red-500" />
-                    </Button>
+                    <div className="inline-flex items-center justify-end gap-0.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Edit product"
+                        onClick={() => handleEdit(product)}
+                      >
+                        <Edit className="w-4 h-4 text-blue-500" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={togglingId === product.id}
+                        title={
+                          product.is_active !== false
+                            ? "Archive product (hide from POS, Sales & Storefront)"
+                            : "Restore product to Active"
+                        }
+                        onClick={() =>
+                          handleSetActiveStatus(product, product.is_active === false)
+                        }
+                      >
+                        {togglingId === product.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                        ) : product.is_active !== false ? (
+                          <Archive className="w-4 h-4 text-amber-600" />
+                        ) : (
+                          <RotateCcw className="w-4 h-4 text-emerald-600" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Delete product"
+                        disabled={
+                          deleteProduct.isPending && deleteTarget?.id === product.id
+                        }
+                        onClick={() => setDeleteTarget(product)}
+                      >
+                        <Trash2 className="w-4 h-4 text-red-500" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
                 );
@@ -236,13 +389,130 @@ export default function ProductsPage() {
                   colSpan={9}
                   className="text-center py-8 text-muted-foreground"
                 >
-                  No products found.
+                  <div>
+                    {archiveTab === "archived"
+                      ? "No archived products found."
+                      : "No products found."}
+                  </div>
+                  {archivedSearchMatches > 0 && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="mt-1 text-amber-600"
+                      onClick={() => setArchiveTab("archived")}
+                    >
+                      Found {archivedSearchMatches} matching product(s) in Archived — View Archived
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
+
+      {/* Confirm Delete Dialog */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !deleteProduct.isPending) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Product Permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-foreground">
+                {deleteTarget?.name}
+              </span>{" "}
+              ({deleteTarget?.item_code})? If it has no order or stock ledger
+              history, the product, its variations, and any price list entries
+              will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteProduct.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              disabled={deleteProduct.isPending}
+            >
+              {deleteProduct.isPending && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
+              Delete Permanently
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Auto-Prompt Archive Dialog when Product Has ERP History */}
+      <AlertDialog
+        open={!!archivePrompt}
+        onOpenChange={(open) => {
+          if (!open && !setProductActive.isPending) setArchivePrompt(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <span>Cannot Delete — Product Has ERP History</span>
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-muted-foreground pt-1">
+                <p>
+                  <span className="font-semibold text-foreground">
+                    {archivePrompt?.product.name}
+                  </span>{" "}
+                  ({archivePrompt?.product.item_code}) cannot be permanently
+                  deleted because historical ERP records still reference it:
+                </p>
+                <ul className="list-disc pl-5 space-y-1 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 p-3 text-amber-900 dark:text-amber-200 text-xs font-medium">
+                  {archivePrompt?.breakdown.blockingReasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+                <p>
+                  In Real ERP systems, products with transactions or stock balances
+                  are{" "}
+                  <strong className="text-foreground">
+                    Archived (Set Inactive)
+                  </strong>{" "}
+                  instead of deleted. This hides it from your Storefront, POS,
+                  Dealer Portal, and new orders while keeping past invoices and
+                  reports intact.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={setProductActive.isPending}>
+              {archivePrompt?.product.is_active === false ? "Close" : "Keep Active"}
+            </AlertDialogCancel>
+            {archivePrompt?.product.is_active !== false && (
+              <Button
+                className="bg-amber-600 hover:bg-amber-700 text-white"
+                disabled={setProductActive.isPending}
+                onClick={() =>
+                  archivePrompt &&
+                  handleSetActiveStatus(archivePrompt.product, false)
+                }
+              >
+                {setProductActive.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Archive className="w-4 h-4 mr-2" />
+                )}
+                Archive Product (Set Inactive)
+              </Button>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ProductFormModal 
         isOpen={isOpen} 

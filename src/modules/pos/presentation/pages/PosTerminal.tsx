@@ -190,6 +190,8 @@ export default function PosTerminal() {
   const filteredProducts = useMemo(() => {
     if (!products) return [];
     return products.filter((p) => {
+      if (p.is_active === false) return false;
+
       const matchCategory =
         selectedCategory === "all" || p.category_id === selectedCategory;
 
@@ -199,7 +201,8 @@ export default function PosTerminal() {
       const matchName = p.name?.toLowerCase().includes(q);
       const matchSku = p.variations?.some(
         (v: any) =>
-          v.sku?.toLowerCase().includes(q) || v.barcode?.toLowerCase().includes(q)
+          v.is_active !== false &&
+          (v.sku?.toLowerCase().includes(q) || v.barcode?.toLowerCase().includes(q))
       );
 
       return matchCategory && (matchName || matchSku);
@@ -238,6 +241,15 @@ export default function PosTerminal() {
           v.barcode?.toLowerCase() === term || v.sku?.toLowerCase() === term
       );
       if (v) {
+        if (p.is_active === false || v.is_active === false) {
+          toast({
+            variant: "destructive",
+            title: "Archived Product",
+            description: `"${p.name}" is inactive/archived and cannot be sold on POS.`,
+          });
+          setSearchInput("");
+          return;
+        }
         handleAddToCart(v, p);
         setSearchInput("");
         return;

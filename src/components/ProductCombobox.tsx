@@ -24,6 +24,7 @@ interface ProductComboboxProps {
   onSelect?: (value: string, variation?: any, product?: any) => void
   warehouseId?: string
   quickSaleMode?: boolean
+  includeInactive?: boolean
   className?: string
   borderless?: boolean
   placeholder?: string
@@ -36,6 +37,7 @@ export function ProductCombobox({
   onSelect,
   warehouseId,
   quickSaleMode = true,
+  includeInactive = false,
   className,
   borderless = false,
   placeholder,
@@ -51,11 +53,16 @@ export function ProductCombobox({
     if (onSelect) onSelect(val, variation, product)
   }
 
-  // Flatten products into variations
+  // Flatten products into variations (hide archived items unless currently selected on an existing order)
   const variations = React.useMemo(() => {
     const list: any[] = []
     ;(products || []).forEach(p => {
+      const productInactive = p?.is_active === false
       p.product_variations?.forEach((v: any) => {
+        const variationInactive = v?.is_active === false
+        if (!includeInactive && (productInactive || variationInactive) && v.id !== value) {
+          return
+        }
         // Stock balances comes directly from v.stock_balances
         const variationStocks = v.stock_balances || []
         const totalStock = variationStocks.reduce((sum: number, s: any) => sum + Number(s.quantity || 0), 0)
@@ -83,7 +90,7 @@ export function ProductCombobox({
       })
     })
     return list
-  }, [products, warehouseId])
+  }, [products, warehouseId, includeInactive, value])
 
   const selected =
     variations.find((v) => v.id === value) ||

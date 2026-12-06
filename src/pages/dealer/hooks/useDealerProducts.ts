@@ -2,8 +2,9 @@ import { useAuth } from "@/context/AuthContext";
 import { CartProduct } from "@/context/CartContext";
 import { products as staticProducts } from "@/data/products";
 import { useCategories } from "@/hooks/useCategories";
-import { useProducts } from "@/hooks/useDatabase";
+import { useActiveProducts } from "@/hooks/useDatabase";
 import { supabase } from "@/integrations/supabase/client";
+import { filterActiveProducts } from "@/lib/product-filters";
 import { useStock } from "@/modules/warehouse/presentation/hooks/useStock";
 import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 import { resolveProductImages } from "@/lib/product-images";
@@ -16,7 +17,7 @@ export function useDealerProducts(
   selectedCategory: string
 ) {
   const { profile } = useAuth();
-  const { data: dbProducts = [], isLoading: isLoadingProducts } = useProducts();
+  const { data: dbProducts = [], isLoading: isLoadingProducts } = useActiveProducts();
   const { data: categoriesData = [] } = useCategories();
   const { warehouses = [] } = useWarehouses();
 
@@ -69,7 +70,7 @@ export function useDealerProducts(
     let productsToMap: any[] = [];
 
     if (Array.isArray(dbProducts) && dbProducts.length > 0) {
-      productsToMap = dbProducts;
+      productsToMap = filterActiveProducts(dbProducts);
     } else if (Array.isArray(activeBalances) && activeBalances.length > 0) {
       // Derive unique products from the stock balances
       const prodMap = new Map<string, any>();
@@ -82,7 +83,12 @@ export function useDealerProducts(
             ? sbVar.products[0]
             : sbVar.products
           : null;
-        if (sbProd && sbProd.id && !prodMap.has(String(sbProd.id))) {
+        if (
+          sbProd &&
+          sbProd.id &&
+          sbProd.is_active !== false &&
+          !prodMap.has(String(sbProd.id))
+        ) {
           prodMap.set(String(sbProd.id), {
             ...sbProd,
             product_variations: sbVar ? [sbVar] : [],
