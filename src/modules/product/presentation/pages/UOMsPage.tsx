@@ -29,10 +29,14 @@ import { UOMSchema } from "../../domain/schemas";
 import { z } from "zod";
 import { Loader2, Plus, Edit, Trash2, RefreshCw } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
+import { toast } from "sonner";
 
 type UOMFormData = z.infer<typeof UOMSchema>;
 
 export default function UOMsPage() {
+  const confirm = useConfirm();
   const { data: uoms, isLoading, isError, refetch } = useUOMs();
   const createUOM = useCreateUOM();
   const updateUOM = useUpdateUOM();
@@ -52,14 +56,20 @@ export default function UOMsPage() {
   });
 
   const onSubmit = async (data: UOMFormData) => {
-    if (editingUOM) {
-      await updateUOM.mutateAsync({ id: editingUOM.id, ...data });
-    } else {
-      await createUOM.mutateAsync(data);
+    try {
+      if (editingUOM) {
+        await updateUOM.mutateAsync({ id: editingUOM.id, ...data });
+        toast.success(`Unit "${data.name}" updated.`);
+      } else {
+        await createUOM.mutateAsync(data);
+        toast.success(`Unit "${data.name}" created.`);
+      }
+      setIsOpen(false);
+      reset();
+      setEditingUOM(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save UOM."));
     }
-    setIsOpen(false);
-    reset();
-    setEditingUOM(null);
   };
 
   const handleEdit = (uom: UOM) => {
@@ -70,8 +80,18 @@ export default function UOMsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this UOM?")) {
+    const confirmed = await confirm({
+      title: "Delete Unit of Measure?",
+      description: "Are you sure you want to delete this unit of measure? This action cannot be undone.",
+      confirmText: "Delete UOM",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteUOM.mutateAsync(id);
+      toast.success("Unit of measure deleted.");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete UOM."));
     }
   };
 

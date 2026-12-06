@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Edit, Loader2, Mail, MapPin, Phone, Plus, Search, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -30,6 +31,7 @@ import { useSuppliers } from "../hooks/useSuppliers";
 type SupplierFormData = z.infer<typeof SupplierSchema>;
 
 export default function SuppliersManager() {
+  const confirm = useConfirm();
   const { 
     suppliers, 
     isLoading, 
@@ -76,14 +78,18 @@ export default function SuppliersManager() {
       tax_id: data.tax_id || null,
     };
 
-    if (editingSupplier) {
-      await updateSupplier({ id: editingSupplier.id, ...payload });
-    } else {
-      await createSupplier(payload);
+    try {
+      if (editingSupplier) {
+        await updateSupplier({ id: editingSupplier.id, ...payload });
+      } else {
+        await createSupplier(payload);
+      }
+      setIsOpen(false);
+      reset();
+      setEditingSupplier(null);
+    } catch {
+      // Error toast is already displayed by useSuppliers mutation onError handler
     }
-    setIsOpen(false);
-    reset();
-    setEditingSupplier(null);
   };
 
   const handleEdit = (supplier: Supplier) => {
@@ -99,8 +105,17 @@ export default function SuppliersManager() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this supplier?")) {
+    const confirmed = await confirm({
+      title: "Delete Supplier?",
+      description: "Are you sure you want to delete this supplier? Suppliers with linked purchases or bills cannot be removed.",
+      confirmText: "Delete Supplier",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteSupplier(id);
+    } catch {
+      // Error toast is already displayed by useSuppliers mutation onError handler
     }
   };
 

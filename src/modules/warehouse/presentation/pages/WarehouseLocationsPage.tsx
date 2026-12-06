@@ -36,11 +36,13 @@ import { z } from "zod";
 import { Loader2, Plus, Edit, Trash2, FolderTree } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type ZoneFormData = z.infer<typeof WarehouseZoneSchema>;
 type BinFormData = z.infer<typeof WarehouseBinSchema>;
 
 export default function WarehouseLocationsPage() {
+  const confirm = useConfirm();
   const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses();
   const [selectedWarehouse, setSelectedWarehouse] = useState<string>("");
 
@@ -70,25 +72,33 @@ export default function WarehouseLocationsPage() {
   });
 
   const onZoneSubmit = async (data: ZoneFormData) => {
-    if (editingZone) {
-      await updateZone({ id: editingZone.id, ...data });
-    } else {
-      await createZone(data);
+    try {
+      if (editingZone) {
+        await updateZone({ id: editingZone.id, ...data });
+      } else {
+        await createZone(data);
+      }
+      setIsZoneOpen(false);
+      zoneForm.reset();
+      setEditingZone(null);
+    } catch {
+      // Error toast is already displayed by useWarehouseLocations mutation onError handler
     }
-    setIsZoneOpen(false);
-    zoneForm.reset();
-    setEditingZone(null);
   };
 
   const onBinSubmit = async (data: BinFormData) => {
-    if (editingBin) {
-      await updateBin({ id: editingBin.id, ...data });
-    } else {
-      await createBin(data);
+    try {
+      if (editingBin) {
+        await updateBin({ id: editingBin.id, ...data });
+      } else {
+        await createBin(data);
+      }
+      setIsBinOpen(false);
+      binForm.reset();
+      setEditingBin(null);
+    } catch {
+      // Error toast is already displayed by useWarehouseLocations mutation onError handler
     }
-    setIsBinOpen(false);
-    binForm.reset();
-    setEditingBin(null);
   };
 
   const openAddBin = (zoneId: string) => {
@@ -233,8 +243,19 @@ export default function WarehouseLocationsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            if (confirm("Delete zone?")) deleteZone(zone.id);
+                          onClick={async () => {
+                            const ok = await confirm({
+                              title: "Delete Warehouse Zone?",
+                              description: `Are you sure you want to delete zone "${zone.name}"?`,
+                              confirmText: "Delete Zone",
+                              variant: "destructive",
+                            });
+                            if (!ok) return;
+                            try {
+                              await deleteZone(zone.id);
+                            } catch {
+                              // Error toast is handled by useWarehouseLocations
+                            }
                           }}
                         >
                           <Trash2 className="w-4 h-4 text-red-500" />
@@ -280,8 +301,19 @@ export default function WarehouseLocationsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => {
-                                  if (confirm("Delete bin?")) deleteBin(bin.id);
+                                onClick={async () => {
+                                  const ok = await confirm({
+                                    title: "Delete Warehouse Bin?",
+                                    description: `Are you sure you want to delete bin "${bin.name}"?`,
+                                    confirmText: "Delete Bin",
+                                    variant: "destructive",
+                                  });
+                                  if (!ok) return;
+                                  try {
+                                    await deleteBin(bin.id);
+                                  } catch {
+                                    // Error toast is handled by useWarehouseLocations
+                                  }
                                 }}
                               >
                                 <Trash2 className="w-4 h-4 text-red-500" />

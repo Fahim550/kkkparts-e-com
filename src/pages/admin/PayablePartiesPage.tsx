@@ -1,6 +1,8 @@
 import { InvoiceData, InvoiceItem, InvoicePreviewModal } from "@/components/admin/InvoicePreviewModal";
 import { PartyTopActionBar } from "@/components/admin/PartyTopActionBar";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import {
   Dialog,
   DialogContent,
@@ -322,6 +324,7 @@ const PayablePartiesPage = () => {
     }
   };
 
+  const confirm = useConfirm();
   // Preview & Print Purchase Invoice
   const handlePreviewInvoice = async (item: any) => {
     const data = await loadPurchaseInvoiceData(item);
@@ -333,13 +336,13 @@ const PayablePartiesPage = () => {
 
   // Delete Purchase Transaction
   const handleDeleteTransaction = async (item: any) => {
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete ${item.type} (${item.reference_number || item.id.slice(0, 8)})? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete ${item.type}?`,
+      description: `Are you sure you want to permanently delete ${item.type} (${item.reference_number || item.id.slice(0, 8)})? This cannot be undone.`,
+      confirmText: "Delete Permanently",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       const isInvoice = item.type === "Purchase Invoice";
       const tableName = isInvoice ? "purchase_invoices" : "purchase_orders";
@@ -367,7 +370,7 @@ const PayablePartiesPage = () => {
       await queryClient.invalidateQueries({ queryKey: ["trial-balance"] });
       toast.success(`${item.type} deleted successfully`);
     } catch (err: any) {
-      toast.error("Failed to delete transaction: " + err.message);
+      toast.error(getFriendlyErrorMessage(err, "Failed to delete transaction."));
     }
   };
 

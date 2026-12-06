@@ -31,6 +31,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const statusColors: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 border-amber-200",
@@ -190,8 +191,8 @@ export const SalesmanOrdersView: React.FC = () => {
     try {
       await updateStatus.mutateAsync({ id, status: newStatus });
       toast.success(`Order status updated to ${newStatus}`);
-    } catch {
-      toast.error("Failed to update status");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update order status."));
     }
   };
 

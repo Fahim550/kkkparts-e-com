@@ -43,10 +43,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
+import { toast } from "sonner";
 
 type AttributeFormData = z.infer<typeof AttributeSchema>;
 
 export default function AttributesPage() {
+  const confirm = useConfirm();
   const { data: attributes, isLoading, isError, refetch } = useAttributesWithValues();
   const createAttribute = useCreateAttribute();
   const updateAttribute = useUpdateAttribute();
@@ -73,14 +77,20 @@ export default function AttributesPage() {
   });
 
   const onSubmit = async (data: AttributeFormData) => {
-    if (editingAttr) {
-      await updateAttribute.mutateAsync({ id: editingAttr.id, ...data });
-    } else {
-      await createAttribute.mutateAsync(data);
+    try {
+      if (editingAttr) {
+        await updateAttribute.mutateAsync({ id: editingAttr.id, ...data });
+        toast.success(`Attribute "${data.name}" updated.`);
+      } else {
+        await createAttribute.mutateAsync(data);
+        toast.success(`Attribute "${data.name}" created.`);
+      }
+      setIsOpen(false);
+      reset();
+      setEditingAttr(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save attribute."));
     }
-    setIsOpen(false);
-    reset();
-    setEditingAttr(null);
   };
 
   const handleEdit = (attr: Attribute) => {
@@ -91,27 +101,48 @@ export default function AttributesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (
-      confirm(
-        "Are you sure you want to delete this attribute and all its values?",
-      )
-    ) {
+    const confirmed = await confirm({
+      title: "Delete Attribute?",
+      description: "Are you sure you want to delete this attribute and all of its values?",
+      confirmText: "Delete Attribute",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteAttribute.mutateAsync(id);
+      toast.success("Attribute deleted.");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete attribute."));
     }
   };
 
   const handleAddValue = async () => {
     if (!activeAttrId || !newValue.trim()) return;
-    await createValue.mutateAsync({
-      attribute_id: activeAttrId,
-      value: newValue.trim(),
-    });
-    setNewValue("");
+    try {
+      await createValue.mutateAsync({
+        attribute_id: activeAttrId,
+        value: newValue.trim(),
+      });
+      toast.success(`Value "${newValue.trim()}" added.`);
+      setNewValue("");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to add attribute value."));
+    }
   };
 
   const handleDeleteValue = async (valueId: string) => {
-    if (confirm("Delete this value?")) {
+    const confirmed = await confirm({
+      title: "Delete Attribute Value?",
+      description: "Are you sure you want to remove this value?",
+      confirmText: "Delete Value",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteValue.mutateAsync(valueId);
+      toast.success("Attribute value removed.");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to remove attribute value."));
     }
   };
 

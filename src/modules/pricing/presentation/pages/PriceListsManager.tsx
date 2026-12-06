@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 interface EditingRow {
   id: string;
@@ -67,8 +68,8 @@ export default function PriceListsManager() {
       } as any);
       toast.success("Prices updated successfully");
       setEditing(null);
-    } catch {
-      toast.error("Failed to update prices");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update prices."));
     }
   };
 

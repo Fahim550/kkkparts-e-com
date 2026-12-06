@@ -8,8 +8,10 @@ import {
 } from "@/hooks/useShippingMethods";
 import { Plus, Pencil, Trash2, X, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { toast } from "sonner";
 import DirhamIcon from "@/components/DirhamIcon";
 
@@ -24,6 +26,7 @@ const emptyForm = {
 };
 
 const ShippingMethodsManager = () => {
+  const confirm = useConfirm();
   const { data: methods = [], isLoading } = useShippingMethods();
   const addMethod = useAddShippingMethod();
   const updateMethod = useUpdateShippingMethod();
@@ -69,26 +72,33 @@ const ShippingMethodsManager = () => {
         toast.success("Shipping method added");
       }
       close();
-    } catch {
-      toast.error("Failed to save");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save shipping method."));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this shipping method?")) return;
+    const confirmed = await confirm({
+      title: "Delete Shipping Method?",
+      description: "Are you sure you want to delete this shipping method?",
+      confirmText: "Delete Method",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteMethod.mutateAsync(id);
-      toast.success("Deleted");
-    } catch {
-      toast.error("Failed to delete");
+      toast.success("Shipping method deleted");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete shipping method."));
     }
   };
 
   const toggleActive = async (m: ShippingMethod) => {
     try {
       await updateMethod.mutateAsync({ id: m.id, is_active: !m.is_active });
-    } catch {
-      toast.error("Failed to update");
+      toast.success(m.is_active ? "Shipping method disabled" : "Shipping method enabled");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update shipping method."));
     }
   };
 

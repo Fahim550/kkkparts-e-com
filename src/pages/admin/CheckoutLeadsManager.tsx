@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const statusColors: Record<string, string> = {
   pending_checkout: "bg-yellow-100 text-yellow-700",
@@ -32,6 +34,7 @@ const statusLabels: Record<string, string> = {
 const statusFilters = ["all", "pending_checkout", "abandoned", "completed"];
 
 const CheckoutLeadsManager = () => {
+  const confirm = useConfirm();
   const { data: leads = [], isLoading } = useCheckoutLeads();
   const updateLead = useUpdateCheckoutLead();
   const deleteLead = useDeleteCheckoutLead();
@@ -68,8 +71,8 @@ const CheckoutLeadsManager = () => {
       toast.success(
         lead.contacted ? "Unmarked as contacted" : "Marked as contacted",
       );
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update lead status."));
     }
   };
 
@@ -77,8 +80,8 @@ const CheckoutLeadsManager = () => {
     try {
       await updateLead.mutateAsync({ id, status: "abandoned" });
       toast.success("Marked as abandoned");
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to mark lead as abandoned."));
     }
   };
 
@@ -86,18 +89,24 @@ const CheckoutLeadsManager = () => {
     try {
       await updateLead.mutateAsync({ id, status: "completed" });
       toast.success("Marked as converted");
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to mark lead as converted."));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this lead?")) return;
+    const confirmed = await confirm({
+      title: "Delete Checkout Lead?",
+      description: "Are you sure you want to delete this checkout lead?",
+      confirmText: "Delete Lead",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteLead.mutateAsync(id);
       toast.success("Lead deleted");
-    } catch {
-      toast.error("Failed to delete");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete lead."));
     }
   };
 

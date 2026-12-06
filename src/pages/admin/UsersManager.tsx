@@ -27,6 +27,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@supabase/supabase-js";
 import { ErpStaffManager } from "@/components/admin/ErpStaffManager";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { Shield, Building2 } from "lucide-react";
 
 interface DbUser {
@@ -43,6 +45,7 @@ interface DbUser {
 }
 
 const UsersManager = () => {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"staff" | "dealers">("staff");
   const [search, setSearch] = useState("");
@@ -194,8 +197,8 @@ const UsersManager = () => {
     try {
       await updateRole.mutateAsync({ id, role: newRole });
       toast.success(`User role updated to ${newRole}`);
-    } catch {
-      toast.error("Failed to update user role. Are you sure you are an admin?");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update user role."));
     }
   };
 
@@ -205,19 +208,24 @@ const UsersManager = () => {
       toast.success(
         `Dealer ${is_approved ? "approved" : "disabled"} successfully`,
       );
-    } catch {
-      toast.error("Failed to update dealer status");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update dealer status."));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this dealer?")) {
-      try {
-        await deleteDealer.mutateAsync(id);
-        toast.success("Dealer deleted successfully");
-      } catch {
-        toast.error("Failed to delete dealer");
-      }
+    const confirmed = await confirm({
+      title: "Delete Dealer?",
+      description: "Are you sure you want to delete this dealer account? This action cannot be undone.",
+      confirmText: "Delete Dealer",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
+      await deleteDealer.mutateAsync(id);
+      toast.success("Dealer deleted successfully");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete dealer."));
     }
   };
 

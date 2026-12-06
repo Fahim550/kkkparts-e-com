@@ -2,6 +2,8 @@ import { FieldOrderDialog } from "@/components/admin/FieldOrderDialog";
 import { InvoiceData, InvoiceItem, InvoicePreviewModal } from "@/components/admin/InvoicePreviewModal";
 import { PartyTopActionBar } from "@/components/admin/PartyTopActionBar";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import {
   Dialog,
   DialogContent,
@@ -599,6 +601,7 @@ export const ReceivablePartiesView = ({
     }
   };
 
+  const confirm = useConfirm();
   // Preview / Print Invoice
   const handlePreviewInvoice = async (item: any) => {
     const data = await loadInvoiceData(item);
@@ -610,13 +613,13 @@ export const ReceivablePartiesView = ({
 
   // Cancel Invoice / Order
   const handleCancelTransaction = async (item: any) => {
-    if (
-      !confirm(
-        `Are you sure you want to cancel ${item.type} (${item.reference_number || item.id.slice(0, 8)})?`
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Cancel ${item.type}?`,
+      description: `Are you sure you want to cancel ${item.type} (${item.reference_number || item.id.slice(0, 8)})?`,
+      confirmText: `Cancel ${item.type}`,
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       const tableName = item.type === "Sales Invoice" ? "sales_invoices" : "sales_orders";
       const { error } = await supabase.from(tableName).update({ status: "cancelled" }).eq("id", item.id);
@@ -626,19 +629,19 @@ export const ReceivablePartiesView = ({
       await queryClient.invalidateQueries({ queryKey: ["customer-dues"] });
       toast.success(`${item.type} marked as cancelled`);
     } catch (err: any) {
-      toast.error("Failed to cancel: " + err.message);
+      toast.error(getFriendlyErrorMessage(err, "Failed to cancel transaction."));
     }
   };
 
   // Delete Transaction (only allowed for Admin)
   const handleDeleteTransaction = async (item: any) => {
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete ${item.type} (${item.reference_number || item.id.slice(0, 8)})? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete ${item.type}?`,
+      description: `Are you sure you want to permanently delete ${item.type} (${item.reference_number || item.id.slice(0, 8)})? This cannot be undone.`,
+      confirmText: "Delete Permanently",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       const isInvoice = item.type === "Sales Invoice";
       const tableName = isInvoice ? "sales_invoices" : "sales_orders";
@@ -667,7 +670,7 @@ export const ReceivablePartiesView = ({
       await queryClient.invalidateQueries({ queryKey: ["trial-balance"] });
       toast.success(`${item.type} deleted successfully`);
     } catch (err: any) {
-      toast.error("Failed to delete transaction: " + err.message);
+      toast.error(getFriendlyErrorMessage(err, "Failed to delete transaction."));
     }
   };
 

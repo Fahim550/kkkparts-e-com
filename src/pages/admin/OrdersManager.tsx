@@ -24,6 +24,7 @@ import { Eye, Loader2, Printer, Store, Trash2, Truck, UserCheck } from "lucide-r
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-700",
   confirmed: "bg-blue-100 text-blue-700",
@@ -149,8 +150,8 @@ const OrdersManager = () => {
     try {
       await updateStatus.mutateAsync({ id, status });
       toast.success(`Order updated to ${status}`);
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update order status."));
     }
   };
 
@@ -164,8 +165,8 @@ const OrdersManager = () => {
       await deleteOrder.mutateAsync(orderToDelete.id);
       toast.success(`Order ${orderToDelete.orderNumber} deleted and reversed successfully`);
       setOrderToDelete(null);
-    } catch {
-      toast.error("Failed to delete order");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete order."));
     } finally {
       setIsDeleting(false);
     }

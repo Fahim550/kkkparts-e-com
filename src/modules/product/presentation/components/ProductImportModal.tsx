@@ -102,13 +102,7 @@ export default function ProductImportModal({
 
   const handleModalClose = (open: boolean) => {
     if (!open && step === "importing") {
-      if (
-        !confirm(
-          "An import is currently running. Closing the modal will not stop background processing. Are you sure?"
-        )
-      ) {
-        return;
-      }
+      toast.info("Import is still running in the background until finished.");
     }
     if (!open) {
       resetState();

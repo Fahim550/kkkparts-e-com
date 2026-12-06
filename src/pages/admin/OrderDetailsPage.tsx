@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-700 border-yellow-200",
@@ -47,8 +48,8 @@ const OrderDetailsPage = () => {
     try {
       await updateStatus.mutateAsync({ id: order.id, status });
       toast.success(`Order updated to ${status}`);
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update order status."));
     }
   };
 

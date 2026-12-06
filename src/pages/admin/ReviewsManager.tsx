@@ -9,8 +9,10 @@ import {
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { Plus, Pencil, Trash2, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { toast } from "sonner";
 
 const emptyForm = {
@@ -24,6 +26,7 @@ const emptyForm = {
 };
 
 const ReviewsManager = () => {
+  const confirm = useConfirm();
   const { data: reviews = [], isLoading } = useReviews();
   const { data: products = [] } = useActiveProducts();
   const addReview = useAddReview();
@@ -78,26 +81,33 @@ const ReviewsManager = () => {
         toast.success("Review added");
       }
       close();
-    } catch {
-      toast.error("Failed to save");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save review."));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this review?")) return;
+    const confirmed = await confirm({
+      title: "Delete Review?",
+      description: "Are you sure you want to delete this customer review?",
+      confirmText: "Delete Review",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteReview.mutateAsync(id);
-      toast.success("Deleted");
-    } catch {
-      toast.error("Failed");
+      toast.success("Review deleted");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete review."));
     }
   };
 
   const toggleActive = async (r: Review) => {
     try {
       await updateReview.mutateAsync({ id: r.id, is_active: !r.is_active });
-    } catch {
-      toast.error("Failed");
+      toast.success(r.is_active ? "Review hidden" : "Review activated");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update review visibility."));
     }
   };
 

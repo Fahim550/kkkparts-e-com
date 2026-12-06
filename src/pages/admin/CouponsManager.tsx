@@ -9,8 +9,11 @@ import {
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const CouponsManager = () => {
+  const confirm = useConfirm();
   const { data: coupons = [], isLoading } = useCoupons();
   const addCoupon = useAddCoupon();
   const updateCoupon = useUpdateCoupon();
@@ -65,8 +68,8 @@ const CouponsManager = () => {
         toast.success("Coupon created");
       }
       setShowForm(false);
-    } catch {
-      toast.error("Failed to save coupon");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save coupon."));
     }
   };
 
@@ -146,8 +149,19 @@ const CouponsManager = () => {
               </button>
               <button
                 onClick={async () => {
-                  await deleteCoupon.mutateAsync(c.id);
-                  toast.success("Deleted");
+                  const confirmed = await confirm({
+                    title: "Delete Coupon?",
+                    description: `Are you sure you want to delete coupon "${c.code}"?`,
+                    confirmText: "Delete Coupon",
+                    variant: "destructive",
+                  });
+                  if (!confirmed) return;
+                  try {
+                    await deleteCoupon.mutateAsync(c.id);
+                    toast.success(`Coupon "${c.code}" deleted`);
+                  } catch (error) {
+                    toast.error(getFriendlyErrorMessage(error, "Failed to delete coupon."));
+                  }
                 }}
                 className="py-2 px-3 border border-border rounded-md hover:border-red-300 text-red-500 transition-colors"
               >

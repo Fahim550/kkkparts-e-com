@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { SupplierService } from "../../application/services/supplier.service";
 import { CreateSupplierDTO, UpdateSupplierDTO } from "../../domain/types";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { useState } from "react";
 import { useDebounce } from "@/hooks/use-debounce"; // Assuming this exists, I will use a simple state if not. Wait, I will just use standard react query without debounce if use-debounce isn't there, or I can provide it. Let's just use query param directly.
 
@@ -29,7 +30,7 @@ export const useSuppliers = () => {
       toast({ title: "Success", description: "Supplier created successfully." });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Error", description: getFriendlyErrorMessage(error, "Failed to create supplier.") });
     },
   });
 
@@ -40,7 +41,7 @@ export const useSuppliers = () => {
       toast({ title: "Success", description: "Supplier updated successfully." });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Error", description: getFriendlyErrorMessage(error, "Failed to update supplier.") });
     },
   });
 
@@ -51,7 +52,7 @@ export const useSuppliers = () => {
       toast({ title: "Success", description: "Supplier deleted successfully." });
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Error", description: getFriendlyErrorMessage(error, "Failed to delete supplier.") });
     },
   });
 

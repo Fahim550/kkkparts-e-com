@@ -30,10 +30,14 @@ import { z } from "zod";
 import { Loader2, Plus, Edit, Trash2, RefreshCw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
+import { toast } from "sonner";
 
 type BrandFormData = z.infer<typeof BrandSchema>;
 
 export default function BrandsPage() {
+  const confirm = useConfirm();
   const { data: brands, isLoading, isError, refetch } = useBrands();
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand();
@@ -55,14 +59,20 @@ export default function BrandsPage() {
   });
 
   const onSubmit = async (data: BrandFormData) => {
-    if (editingBrand) {
-      await updateBrand.mutateAsync({ id: editingBrand.id, ...data });
-    } else {
-      await createBrand.mutateAsync(data);
+    try {
+      if (editingBrand) {
+        await updateBrand.mutateAsync({ id: editingBrand.id, ...data });
+        toast.success(`Brand "${data.name}" updated.`);
+      } else {
+        await createBrand.mutateAsync(data);
+        toast.success(`Brand "${data.name}" created.`);
+      }
+      setIsOpen(false);
+      reset();
+      setEditingBrand(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save brand."));
     }
-    setIsOpen(false);
-    reset();
-    setEditingBrand(null);
   };
 
   const handleEdit = (brand: Brand) => {
@@ -74,8 +84,18 @@ export default function BrandsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this brand?")) {
+    const confirmed = await confirm({
+      title: "Delete Brand?",
+      description: "Are you sure you want to delete this brand? This action cannot be undone.",
+      confirmText: "Delete Brand",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteBrand.mutateAsync(id);
+      toast.success("Brand deleted.");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete brand."));
     }
   };
 

@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -41,6 +43,7 @@ const emptyForm = {
 };
 
 const CategoriesManager = () => {
+  const confirm = useConfirm();
   const { data: categories = [], isLoading } = useCategories();
   const addCategory = useAddCategory();
   const updateCategory = useUpdateCategory();
@@ -151,8 +154,8 @@ const CategoriesManager = () => {
         toast.success("Category added");
       }
       setShowForm(false);
-    } catch {
-      toast.error("Failed to save category");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save category."));
     }
   };
 
@@ -164,12 +167,18 @@ const CategoriesManager = () => {
       );
       return;
     }
-    if (!window.confirm(`Delete category "${name}"?`)) return;
+    const confirmed = await confirm({
+      title: "Delete Category?",
+      description: `Are you sure you want to delete category "${name}"?`,
+      confirmText: "Delete Category",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteCategory.mutateAsync(id);
       toast.success(`"${name}" deleted`);
-    } catch {
-      toast.error("Failed to delete");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete category."));
     }
   };
 
@@ -180,8 +189,8 @@ const CategoriesManager = () => {
         is_active: !cat.is_active,
       });
       toast.success(`${cat.name} ${cat.is_active ? "disabled" : "enabled"}`);
-    } catch {
-      toast.error("Failed to update");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update category status."));
     }
   };
 

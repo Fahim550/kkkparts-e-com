@@ -13,6 +13,7 @@ import { useAddOrder, useProducts } from "@/hooks/useDatabase";
 import { PackagePlus, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 interface OrderItem {
   productName: string;
@@ -124,8 +125,8 @@ const AddOrderDialog = () => {
       toast.success(`Order ${orderNumber} created successfully`);
       resetForm();
       setOpen(false);
-    } catch {
-      toast.error("Failed to create order");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to create order."));
     }
   };
 

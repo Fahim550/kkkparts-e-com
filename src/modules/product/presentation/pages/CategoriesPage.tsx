@@ -30,12 +30,15 @@ import { z } from "zod";
 import { Loader2, Plus, Edit, Trash2, Upload, ImageIcon, X, RefreshCw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { uploadProductImage } from "@/lib/image-upload";
 import { toast } from "sonner";
 
 type CategoryFormData = z.infer<typeof CategorySchema>;
 
 export default function CategoriesPage() {
+  const confirm = useConfirm();
   const { data: categories, isLoading, isError, refetch } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -80,14 +83,20 @@ export default function CategoriesPage() {
   };
 
   const onSubmit = async (data: CategoryFormData) => {
-    if (editingCategory) {
-      await updateCategory.mutateAsync({ id: editingCategory.id, ...data });
-    } else {
-      await createCategory.mutateAsync(data);
+    try {
+      if (editingCategory) {
+        await updateCategory.mutateAsync({ id: editingCategory.id, ...data });
+        toast.success(`Category "${data.name}" updated.`);
+      } else {
+        await createCategory.mutateAsync(data);
+        toast.success(`Category "${data.name}" created.`);
+      }
+      setIsOpen(false);
+      reset({ is_active: true, image_url: "" });
+      setEditingCategory(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save category."));
     }
-    setIsOpen(false);
-    reset({ is_active: true, image_url: "" });
-    setEditingCategory(null);
   };
 
   const handleEdit = (category: Category) => {
@@ -101,8 +110,18 @@ export default function CategoriesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this category?")) {
+    const confirmed = await confirm({
+      title: "Delete Category?",
+      description: "Are you sure you want to delete this category? This action cannot be undone.",
+      confirmText: "Delete Category",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteCategory.mutateAsync(id);
+      toast.success("Category deleted.");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete category."));
     }
   };
 

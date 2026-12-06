@@ -7,6 +7,7 @@ import {
   UpdateWarehouseBinDTO,
 } from "../../domain/types";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 export const useWarehouseLocations = (warehouseId?: string) => {
   const queryClient = useQueryClient();
@@ -35,7 +36,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to create zone."),
       });
     },
   });
@@ -53,7 +54,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to update zone."),
       });
     },
   });
@@ -70,7 +71,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to delete zone."),
       });
     },
   });
@@ -89,7 +90,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to create bin."),
       });
     },
   });
@@ -107,7 +108,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to update bin."),
       });
     },
   });
@@ -124,7 +125,7 @@ export const useWarehouseLocations = (warehouseId?: string) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to delete bin."),
       });
     },
   });

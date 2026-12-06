@@ -27,6 +27,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 interface VariationRow {
   size: string;
@@ -367,13 +369,21 @@ const ProductsManager = () => {
     }
   };
 
+  const confirm = useConfirm();
+
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this product?")) return;
+    const confirmed = await confirm({
+      title: "Delete Product?",
+      description: "Are you sure you want to permanently delete this product?",
+      confirmText: "Delete Product",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteProduct.mutateAsync(id);
       toast.success("Product deleted");
-    } catch {
-      toast.error("Failed to delete");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete product."));
     }
   };
 

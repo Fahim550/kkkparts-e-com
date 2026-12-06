@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, FileText, Trash2 } from "lucide-react";
@@ -16,6 +18,7 @@ const statusColors: Record<string, string> = {
 const statuses = ["pending", "reviewed", "interviewed", "rejected", "hired"];
 
 export default function JobApplicationsManager() {
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -54,19 +57,20 @@ export default function JobApplicationsManager() {
 
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["job_applications"] });
-      toast.success("Status updated");
+      toast.success("Application status updated");
     } catch (error: any) {
-      toast.error("Failed to update status");
+      toast.error(getFriendlyErrorMessage(error, "Failed to update application status."));
     }
   };
 
   const deleteApplication = async (id: string, name: string) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to delete application from ${name}?`,
-      )
-    )
-      return;
+    const confirmed = await confirm({
+      title: "Delete Job Application?",
+      description: `Are you sure you want to delete the application from "${name}"?`,
+      confirmText: "Delete Application",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const { error } = await supabase
@@ -78,7 +82,7 @@ export default function JobApplicationsManager() {
       queryClient.invalidateQueries({ queryKey: ["job_applications"] });
       toast.success("Application deleted");
     } catch (error: any) {
-      toast.error("Failed to delete application");
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete application."));
     }
   };
 

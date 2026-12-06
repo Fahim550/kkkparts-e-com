@@ -7,8 +7,11 @@ import {
 import { Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const PagesManager = () => {
+  const confirm = useConfirm();
   const { data: pages = [], isLoading } = useAllPageContents();
   const upsertPage = useUpsertPageContent();
   const deletePage = useDeletePageContent();
@@ -55,8 +58,8 @@ const PagesManager = () => {
       await upsertPage.mutateAsync(form);
       toast.success(editing ? "Page updated" : "Page created");
       setShowForm(false);
-    } catch {
-      toast.error("Failed to save");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save page."));
     }
   };
 
@@ -133,8 +136,19 @@ const PagesManager = () => {
                     </button>
                     <button
                       onClick={async () => {
-                        await deletePage.mutateAsync(p.id);
-                        toast.success("Deleted");
+                        const confirmed = await confirm({
+                          title: "Delete Page?",
+                          description: `Are you sure you want to delete "${p.page_title}"?`,
+                          confirmText: "Delete Page",
+                          variant: "destructive",
+                        });
+                        if (!confirmed) return;
+                        try {
+                          await deletePage.mutateAsync(p.id);
+                          toast.success(`Page "${p.page_title}" deleted`);
+                        } catch (error) {
+                          toast.error(getFriendlyErrorMessage(error, "Failed to delete page."));
+                        }
                       }}
                       className="p-2 hover:bg-destructive/10 rounded-md transition-colors"
                     >

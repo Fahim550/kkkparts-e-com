@@ -8,8 +8,11 @@ import {
 import { CheckCircle, Mail, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const MessagesManager = () => {
+  const confirm = useConfirm();
   const { data: messages = [], isLoading } = useContactMessages();
   const updateMessage = useUpdateContactMessage();
   const deleteMessage = useDeleteContactMessage();
@@ -30,19 +33,25 @@ const MessagesManager = () => {
     try {
       await updateMessage.mutateAsync({ id, status: newStatus });
       toast.success(`Marked as ${newStatus}`);
-    } catch {
-      toast.error("Failed to update status");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update message status."));
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this message?")) return;
+    const confirmed = await confirm({
+      title: "Delete Message?",
+      description: "Are you sure you want to delete this contact message? This action cannot be undone.",
+      confirmText: "Delete Message",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       await deleteMessage.mutateAsync(id);
       toast.success("Message deleted");
       if (viewingMsg?.id === id) setViewingMsg(null);
-    } catch {
-      toast.error("Failed to delete");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete message."));
     }
   };
 

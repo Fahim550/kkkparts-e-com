@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import DirhamIcon from "@/components/DirhamIcon";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -74,8 +75,8 @@ export default function DealerOrdersPage() {
       await deleteDealerOrder.mutateAsync(orderToDelete.id);
       toast.success("Order removed from history");
       setOrderToDelete(null);
-    } catch {
-      toast.error("Failed to remove order");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to remove order."));
     } finally {
       setIsDeleting(false);
     }

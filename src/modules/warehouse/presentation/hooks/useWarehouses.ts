@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { WarehouseService } from "../../application/services/warehouse.service";
 import { CreateWarehouseDTO, UpdateWarehouseDTO } from "../../domain/types";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 export const useWarehouses = () => {
   const queryClient = useQueryClient();
@@ -26,7 +27,7 @@ export const useWarehouses = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to create warehouse."),
       });
     },
   });
@@ -45,7 +46,7 @@ export const useWarehouses = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to update warehouse."),
       });
     },
   });
@@ -63,7 +64,7 @@ export const useWarehouses = () => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: error.message,
+        description: getFriendlyErrorMessage(error, "Failed to delete warehouse."),
       });
     },
   });

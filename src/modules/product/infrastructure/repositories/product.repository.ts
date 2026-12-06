@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { extractReferencedTableName } from "@/lib/error-utils";
 import {
   finalizeDependencyBreakdown,
   ProductDeleteBlockedError,
@@ -120,9 +121,10 @@ function buildForeignKeyBlockedError(
   breakdown: ProductDependencyBreakdown,
   pgError: { message?: string; details?: string },
 ): ProductDeleteBlockedError {
-  const detailText = `${pgError.message || ""} ${pgError.details || ""}`;
-  const tableMatch = detailText.match(/table "([^"]+)"/i);
-  const referencedTable = tableMatch?.[1]?.replace(/_/g, " ");
+  const referencedTable = extractReferencedTableName(
+    pgError.message,
+    pgError.details,
+  );
   const fallbackReasons = referencedTable
     ? [`linked records in ${referencedTable}`]
     : ["existing ERP transaction or stock records"];

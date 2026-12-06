@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
 import { ACCOUNT_TYPES } from "../../domain/constants";
+import { toast } from "sonner";
 
 export default function ChartOfAccountsPage() {
   const { data: accounts, isLoading } = useChartOfAccounts();
@@ -33,20 +34,27 @@ export default function ChartOfAccountsPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accountNumber || !name || !accountType) return;
+    if (!accountNumber.trim() || !name.trim() || !accountType) {
+      toast.error("Please fill in account type, account number, and name.");
+      return;
+    }
 
-    await createAccountMutation.mutateAsync({
-      account_number: accountNumber.trim(),
-      name: name.trim(),
-      account_type: accountType,
-      is_group: false,
-      is_active: true,
-    });
+    try {
+      await createAccountMutation.mutateAsync({
+        account_number: accountNumber.trim(),
+        name: name.trim(),
+        account_type: accountType,
+        is_group: false,
+        is_active: true,
+      });
 
-    setAccountNumber("");
-    setName("");
-    setAccountType("Liability");
-    setIsOpen(false);
+      setAccountNumber("");
+      setName("");
+      setAccountType("Liability");
+      setIsOpen(false);
+    } catch {
+      // Error toast is already displayed by useCreateAccount onError handler
+    }
   };
 
   if (isLoading) return <div className="p-12 text-center"><Loader2 className="animate-spin w-8 h-8 mx-auto" /></div>;

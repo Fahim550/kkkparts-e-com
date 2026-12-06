@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const images = [
   "/assets/hero-sports.jpg",
@@ -30,6 +32,7 @@ const images = [
 ];
 
 const BannersManager = () => {
+  const confirm = useConfirm();
   const { data: banners = [], isLoading } = useBanners();
   const addBanner = useAddBanner();
   const updateBanner = useUpdateBanner();
@@ -87,8 +90,8 @@ const BannersManager = () => {
         toast.success("Banner created");
       }
       setShowForm(false);
-    } catch {
-      toast.error("Failed to save");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to save banner."));
     }
   };
 
@@ -100,8 +103,8 @@ const BannersManager = () => {
       const url = await uploadProductImage(file, "banner");
       setForm((f) => ({ ...f, image_url: url }));
       toast.success("Image uploaded");
-    } catch {
-      toast.error("Upload failed");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to upload banner image."));
     } finally {
       setUploading(false);
     }
@@ -172,10 +175,15 @@ const BannersManager = () => {
               <div className="flex gap-2">
                 <button
                   onClick={async () => {
-                    await updateBanner.mutateAsync({
-                      id: b.id,
-                      is_active: !b.is_active,
-                    });
+                    try {
+                      await updateBanner.mutateAsync({
+                        id: b.id,
+                        is_active: !b.is_active,
+                      });
+                      toast.success(b.is_active ? "Banner hidden" : "Banner activated");
+                    } catch (error) {
+                      toast.error(getFriendlyErrorMessage(error, "Failed to update banner visibility."));
+                    }
                   }}
                   className="p-2 hover:bg-secondary rounded-md transition-colors"
                 >
@@ -193,8 +201,19 @@ const BannersManager = () => {
                 </button>
                 <button
                   onClick={async () => {
-                    await deleteBanner.mutateAsync(b.id);
-                    toast.success("Deleted");
+                    const confirmed = await confirm({
+                      title: "Delete Banner?",
+                      description: `Are you sure you want to delete banner "${b.title || "Untitled"}"?`,
+                      confirmText: "Delete Banner",
+                      variant: "destructive",
+                    });
+                    if (!confirmed) return;
+                    try {
+                      await deleteBanner.mutateAsync(b.id);
+                      toast.success("Banner deleted");
+                    } catch (error) {
+                      toast.error(getFriendlyErrorMessage(error, "Failed to delete banner."));
+                    }
                   }}
                   className="p-2 hover:bg-red-50 rounded-md transition-colors"
                 >

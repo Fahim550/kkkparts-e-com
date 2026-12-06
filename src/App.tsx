@@ -1,5 +1,6 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
+import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
@@ -216,9 +217,10 @@ const App = () => (
       <AuthProvider>
         <CartProvider>
           <AdminAuthProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
+            <ConfirmDialogProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
               <LanguageProvider>
                 <ScrollToTop />
                 <LanguagePopup />
@@ -608,6 +610,7 @@ const App = () => (
                 <FacebookPixelProvider />
               </LanguageProvider>
             </BrowserRouter>
+            </ConfirmDialogProvider>
           </AdminAuthProvider>
         </CartProvider>
       </AuthProvider>

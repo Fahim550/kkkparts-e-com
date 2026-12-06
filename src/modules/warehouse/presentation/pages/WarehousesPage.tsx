@@ -25,10 +25,12 @@ import { z } from "zod";
 import { Loader2, Plus, Edit, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type WarehouseFormData = z.infer<typeof WarehouseSchema>;
 
 export default function WarehousesPage() {
+  const confirm = useConfirm();
   const {
     warehouses,
     isLoading,
@@ -57,14 +59,18 @@ export default function WarehousesPage() {
   });
 
   const onSubmit = async (data: WarehouseFormData) => {
-    if (editingWarehouse) {
-      await updateWarehouse({ id: editingWarehouse.id, ...data });
-    } else {
-      await createWarehouse(data);
+    try {
+      if (editingWarehouse) {
+        await updateWarehouse({ id: editingWarehouse.id, ...data });
+      } else {
+        await createWarehouse(data);
+      }
+      setIsOpen(false);
+      reset();
+      setEditingWarehouse(null);
+    } catch {
+      // Error toast is already displayed by useWarehouses mutation onError handler
     }
-    setIsOpen(false);
-    reset();
-    setEditingWarehouse(null);
   };
 
   const handleEdit = (warehouse: Warehouse) => {
@@ -77,8 +83,17 @@ export default function WarehousesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this warehouse?")) {
+    const confirmed = await confirm({
+      title: "Delete Warehouse?",
+      description: "Are you sure you want to delete this warehouse? Warehouses with existing stock or zones cannot be deleted.",
+      confirmText: "Delete Warehouse",
+      variant: "destructive",
+    });
+    if (!confirmed) return;
+    try {
       await deleteWarehouse(id);
+    } catch {
+      // Error toast is already displayed by useWarehouses mutation onError handler
     }
   };
 

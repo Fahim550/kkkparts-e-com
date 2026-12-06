@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { printInvoice, printCourierSlip } from "@/components/admin/InvoicePrint";
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
 
@@ -384,8 +385,8 @@ const FieldMarketersPage = () => {
     try {
       await updateStatus.mutateAsync({ id, status: newStatus });
       toast.success(`Order status updated to ${newStatus}`);
-    } catch {
-      toast.error("Failed to update status");
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to update order status."));
     }
   };
 
