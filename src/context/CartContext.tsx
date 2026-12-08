@@ -76,40 +76,72 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const getOwnerKey = (userId?: string | null) =>
+  userId ? `user_${userId}` : "guest";
+
+const getStorageKeys = (ownerKey: string) => ({
+  cart: `cart_${ownerKey}`,
+  wishlist: `wishlist_${ownerKey}`,
+  coupon: `appliedCoupon_${ownerKey}`,
+});
+
+interface CartStorageState {
+  owner: string;
+  items: CartItem[];
+  wishlist: string[];
+  appliedCoupon: AppliedCoupon | null;
+}
+
+const safeParse = <T,>(raw: string | null, fallback: T): T => {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+};
+
+const loadOwnerState = (ownerKey: string): CartStorageState => {
+  const keys = getStorageKeys(ownerKey);
+  return {
+    owner: ownerKey,
+    items: safeParse<CartItem[]>(localStorage.getItem(keys.cart), []),
+    wishlist: safeParse<string[]>(localStorage.getItem(keys.wishlist), []),
+    appliedCoupon: safeParse<AppliedCoupon | null>(
+      localStorage.getItem(keys.coupon),
+      null,
+    ),
+  };
+};
+
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { user, profile } = useAuth();
   const isDealer = !!user && profile?.role === "dealer" && profile?.is_approved;
+  const ownerKey = getOwnerKey(user?.id);
 
-  const [items, setItems] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem("cart");
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [wishlist, setWishlist] = useState<string[]>(() => {
-    const saved = localStorage.getItem("wishlist");
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
-    () => {
-      const saved = localStorage.getItem("appliedCoupon");
-      return saved ? JSON.parse(saved) : null;
-    },
+  const [state, setState] = useState<CartStorageState>(() =>
+    loadOwnerState(ownerKey),
   );
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(items));
-  }, [items]);
+    setState(loadOwnerState(ownerKey));
+  }, [ownerKey]);
+
   useEffect(() => {
-    localStorage.setItem("wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
-  useEffect(() => {
-    if (appliedCoupon)
-      localStorage.setItem("appliedCoupon", JSON.stringify(appliedCoupon));
-    else localStorage.removeItem("appliedCoupon");
-  }, [appliedCoupon]);
+    if (state.owner !== ownerKey) return;
+    const keys = getStorageKeys(ownerKey);
+    localStorage.setItem(keys.cart, JSON.stringify(state.items));
+    localStorage.setItem(keys.wishlist, JSON.stringify(state.wishlist));
+    if (state.appliedCoupon) {
+      localStorage.setItem(keys.coupon, JSON.stringify(state.appliedCoupon));
+    } else {
+      localStorage.removeItem(keys.coupon);
+    }
+  }, [state, ownerKey]);
+
+  const { items, wishlist, appliedCoupon } = state;
 
   const addToCart = useCallback(
     (
@@ -119,7 +151,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       quantity: number = 1,
       stock?: number,
     ) => {
-      setItems((prev) => {
+      setState((prevState) => {
+        const prev = prevState.items;
         const existing = prev.find(
           (i) =>
             i.product.id === product.id && i.size === size && i.color === color,
@@ -128,30 +161,42 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           const newQty = existing.quantity + quantity;
           if (stock !== undefined && newQty > stock) {
             toast.error(`Only ${stock} items available`);
-            return prev.map((i) =>
-              i === existing ? { ...i, quantity: stock, stock } : i,
-            );
+            return {
+              ...prevState,
+              items: prev.map((i) =>
+                i === existing ? { ...i, quantity: stock, stock } : i,
+              ),
+            };
           }
-          return prev.map((i) =>
-            i === existing
-              ? {
-                  ...i,
-                  quantity: newQty,
-                  stock: stock !== undefined ? stock : i.stock,
-                }
-              : i,
-          );
+          return {
+            ...prevState,
+            items: prev.map((i) =>
+              i === existing
+                ? {
+                    ...i,
+                    quantity: newQty,
+                    stock: stock !== undefined ? stock : i.stock,
+                  }
+                : i,
+            ),
+          };
         }
         if (stock !== undefined && stock <= 0) {
           toast.error("Item is out of stock");
-          return prev;
+          return prevState;
         }
         const initialQty =
           stock !== undefined && quantity > stock ? stock : quantity;
         if (stock !== undefined && quantity > stock) {
           toast.error(`Only ${stock} items available`);
         }
-        return [...prev, { product, quantity: initialQty, size, color, stock }];
+        return {
+          ...prevState,
+          items: [
+            ...prev,
+            { product, quantity: initialQty, size, color, stock },
+          ],
+        };
       });
     },
     [],
@@ -159,8 +204,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const removeFromCart = useCallback(
     (productId: string, size?: number, color?: string) => {
-      setItems((prev) =>
-        prev.filter((i) => {
+      setState((prevState) => ({
+        ...prevState,
+        items: prevState.items.filter((i) => {
           if (size !== undefined && color !== undefined) {
             return !(
               i.product.id === productId &&
@@ -170,7 +216,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           return i.product.id !== productId;
         }),
-      );
+      }));
     },
     [],
   );
@@ -181,8 +227,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         removeFromCart(productId, size, color);
         return;
       }
-      setItems((prev) =>
-        prev.map((i) => {
+      setState((prevState) => ({
+        ...prevState,
+        items: prevState.items.map((i) => {
           if (
             i.product.id === productId &&
             (size === undefined || i.size === size) &&
@@ -196,19 +243,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           return i;
         }),
-      );
+      }));
     },
     [removeFromCart],
   );
 
-  const clearCart = useCallback(() => setItems([]), []);
+  const clearCart = useCallback(
+    () => setState((prevState) => ({ ...prevState, items: [] })),
+    [],
+  );
 
   const toggleWishlist = useCallback((productId: string) => {
-    setWishlist((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId],
-    );
+    setState((prevState) => ({
+      ...prevState,
+      wishlist: prevState.wishlist.includes(productId)
+        ? prevState.wishlist.filter((id) => id !== productId)
+        : [...prevState.wishlist, productId],
+    }));
   }, []);
 
   const isInWishlist = useCallback(
@@ -227,11 +278,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   const cartCount = items.reduce((sum, i) => sum + i.quantity, 0);
 
   const applyCoupon = useCallback((coupon: AppliedCoupon) => {
-    setAppliedCoupon(coupon);
+    setState((prevState) => ({ ...prevState, appliedCoupon: coupon }));
   }, []);
 
   const removeCoupon = useCallback(() => {
-    setAppliedCoupon(null);
+    setState((prevState) => ({ ...prevState, appliedCoupon: null }));
   }, []);
 
   let discountAmount = 0;

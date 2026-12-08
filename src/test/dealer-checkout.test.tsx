@@ -145,7 +145,7 @@ describe("CheckoutPage approved dealer flow", () => {
     mockAuthState.loading = false;
   });
 
-  it("shows direct Place Order without step-by-step wizard for an approved dealer", async () => {
+  it("shows only order items/totals and Place Order button for an approved dealer", async () => {
     mockAuthState.user = {
       id: "dealer-1",
       email: "dealer@example.com",
@@ -167,10 +167,11 @@ describe("CheckoutPage approved dealer flow", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Approved Dealer Express Order")).toBeInTheDocument();
-    expect(screen.getByText("Al Maha Auto Parts LLC")).toBeInTheDocument();
-    expect(screen.getByText("99112233")).toBeInTheDocument();
-    expect(screen.getByText("Ruwi, Building 12, Industrial Area")).toBeInTheDocument();
+    expect(screen.getByText("Brake Pads")).toBeInTheDocument();
+    expect(screen.queryByText("Approved Dealer Express Order")).not.toBeInTheDocument();
+    expect(screen.queryByText("Contact Information")).not.toBeInTheDocument();
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Shipping Method/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Your Info")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /continue/i })).not.toBeInTheDocument();
 
@@ -228,6 +229,6 @@ describe("CheckoutPage approved dealer flow", () => {
 
     expect(screen.getByText("Your Info")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /continue/i })).toBeInTheDocument();
-    expect(screen.queryByText("Approved Dealer Express Order")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /place order/i })).not.toBeInTheDocument();
   });
 });

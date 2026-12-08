@@ -326,9 +326,6 @@ const CheckoutPage = () => {
                 onChange={handleChange}
                 items={items}
                 cartTotal={cartTotal}
-                shippingMethods={shippingMethods}
-                selectedShippingId={selectedShippingId}
-                onSelectShipping={setSelectedShippingId}
                 shippingCharge={shippingCharge}
                 total={total}
                 discountAmount={discountAmount}
@@ -336,7 +333,6 @@ const CheckoutPage = () => {
                 isSubmitting={isSubmitting}
                 onSubmit={handleDealerSubmit}
                 editingInfo={editingDealerInfo}
-                onToggleEditInfo={() => setEditingDealerInfo((prev) => !prev)}
               />
             </div>
           ) : (
