@@ -235,6 +235,22 @@ const UsersManager = () => {
       toast.error("Full Name is required");
       return;
     }
+    if (!newDealerData.phone.trim()) {
+      toast.error("Phone Number is required");
+      return;
+    }
+    if (newDealerData.phone.replace(/\D/g, "").length < 8) {
+      toast.error("Please enter a valid phone number (at least 8 digits)");
+      return;
+    }
+    if (!newDealerData.area.trim()) {
+      toast.error("Area is required");
+      return;
+    }
+    if (!newDealerData.sponsored_details.trim()) {
+      toast.error("Dealer Address Details is required");
+      return;
+    }
     if (!newDealerData.password.trim() || newDealerData.password.length < 6) {
       toast.error("Password is required and must be at least 6 characters");
       return;
@@ -370,9 +386,10 @@ const UsersManager = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Phone Number <span className="text-gray-400 font-normal">(Optional)</span></Label>
+                  <Label className="text-sm font-bold text-gray-700">Phone Number <span className="text-red-500">*</span></Label>
                   <Input
                     type="tel"
+                    required
                     value={newDealerData.phone}
                     onChange={(e) => setNewDealerData({...newDealerData, phone: e.target.value})}
                     placeholder="Phone"
@@ -389,8 +406,9 @@ const UsersManager = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Area <span className="text-gray-400 font-normal">(Optional)</span></Label>
+                  <Label className="text-sm font-bold text-gray-700">Area <span className="text-red-500">*</span></Label>
                   <Input
+                    required
                     value={newDealerData.area}
                     onChange={(e) => setNewDealerData({...newDealerData, area: e.target.value})}
                     placeholder="e.g. Muscat"
@@ -398,8 +416,9 @@ const UsersManager = () => {
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <Label className="text-sm font-bold text-gray-700">Dealer Address Details <span className="text-gray-400 font-normal">(Optional)</span></Label>
+                  <Label className="text-sm font-bold text-gray-700">Dealer Address Details <span className="text-red-500">*</span></Label>
                   <Input
+                    required
                     value={newDealerData.sponsored_details}
                     onChange={(e) => setNewDealerData({...newDealerData, sponsored_details: e.target.value})}
                     placeholder="Full address details"

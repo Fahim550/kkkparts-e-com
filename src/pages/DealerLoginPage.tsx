@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Lock,
   Mail,
+  MapPin,
   Phone,
   ShieldCheck,
   User as UserIcon,
@@ -92,8 +93,33 @@ const DealerLoginPage = () => {
         const from = (location.state as any)?.from || "/dealer/dashboard";
         navigate(from);
       } else {
-        if (!phone.trim() && !email.trim()) {
-          toast.error("Please provide either a mobile number or an email address");
+        if (!name.trim()) {
+          toast.error("Company Name / Full Name is required");
+          setLoading(false);
+          return;
+        }
+        if (!phone.trim()) {
+          toast.error("Mobile number is required");
+          setLoading(false);
+          return;
+        }
+        if (phone.replace(/\D/g, "").length < 8) {
+          toast.error("Please enter a valid mobile number (at least 8 digits)");
+          setLoading(false);
+          return;
+        }
+        if (!licenseNumber.trim()) {
+          toast.error("License number is required");
+          setLoading(false);
+          return;
+        }
+        if (!sponsoredDetails.trim()) {
+          toast.error("Dealer address is required");
+          setLoading(false);
+          return;
+        }
+        if (!area.trim()) {
+          toast.error("Dealer area is required");
           setLoading(false);
           return;
         }
@@ -255,7 +281,7 @@ const DealerLoginPage = () => {
                         type="text"
                         required
                         className="text-left appearance-none rounded-xl relative block w-full px-4 py-4 pl-12 border border-gray-200 bg-gray-50 lg:bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary sm:text-sm transition-all shadow-sm"
-                        placeholder="Company Name / Full Name"
+                        placeholder="Company Name / Full Name *"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                       />
@@ -269,8 +295,9 @@ const DealerLoginPage = () => {
                       </div>
                       <input
                         type="tel"
+                        required
                         className="text-left appearance-none rounded-xl relative block w-full px-4 py-4 pl-12 border border-gray-200 bg-gray-50 lg:bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary sm:text-sm transition-all shadow-sm"
-                        placeholder="Mobile Number (Optional if Email is provided)"
+                        placeholder="Mobile Number *"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                       />
@@ -286,7 +313,7 @@ const DealerLoginPage = () => {
                         type="text"
                         required
                         className="text-left appearance-none rounded-xl relative block w-full px-4 py-4 pl-12 border border-gray-200 bg-gray-50 lg:bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary sm:text-sm transition-all shadow-sm"
-                        placeholder="License Number"
+                        placeholder="License Number *"
                         value={licenseNumber}
                         onChange={(e) => setLicenseNumber(e.target.value)}
                       />
@@ -296,12 +323,13 @@ const DealerLoginPage = () => {
                     <label className="sr-only">Dealer Address</label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                        <UserIcon className="h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                        <MapPin className="h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
                       </div>
                       <input
                         type="text"
+                        required
                         className="text-left appearance-none rounded-xl relative block w-full px-4 py-4 pl-12 border border-gray-200 bg-gray-50 lg:bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary sm:text-sm transition-all shadow-sm"
-                        placeholder="Dealer Address"
+                        placeholder="Dealer Address *"
                         value={sponsoredDetails}
                         onChange={(e) => setSponsoredDetails(e.target.value)}
                       />
@@ -311,12 +339,13 @@ const DealerLoginPage = () => {
                     <label className="sr-only">Dealer Area</label>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
-                        <UserIcon className="h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                        <MapPin className="h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
                       </div>
                       <input
                         type="text"
+                        required
                         className="text-left appearance-none rounded-xl relative block w-full px-4 py-4 pl-12 border border-gray-200 bg-gray-50 lg:bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary sm:text-sm transition-all shadow-sm"
-                        placeholder="Dealer Area"
+                        placeholder="Dealer Area *"
                         value={area}
                         onChange={(e) => setArea(e.target.value)}
                       />
@@ -329,7 +358,7 @@ const DealerLoginPage = () => {
                 <label className="sr-only">
                   {isLogin
                     ? "Mobile Number or Email"
-                    : "Email address (Optional if Mobile is provided)"}
+                    : "Email address (Optional)"}
                 </label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
@@ -346,7 +375,7 @@ const DealerLoginPage = () => {
                     placeholder={
                       isLogin
                         ? "Mobile Number or Email"
-                        : "Email address (Optional if Mobile is provided)"
+                        : "Email address (Optional)"
                     }
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}

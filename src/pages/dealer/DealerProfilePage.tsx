@@ -115,7 +115,7 @@ const EditInput = ({
 );
 
 export default function DealerProfilePage() {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [dealer, setDealer] = useState<DealerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -178,6 +178,7 @@ export default function DealerProfilePage() {
         .upsert(payload, { onConflict: "id" });
       if (error) throw error;
       setDealer((prev) => ({ ...prev, ...form }));
+      await refreshProfile();
       toast.success("Profile updated successfully!");
       setEditing(false);
     } catch (err: any) {

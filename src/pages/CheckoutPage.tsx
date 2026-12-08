@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useAddOrder } from "@/hooks/useDatabase";
@@ -22,6 +23,7 @@ import CheckoutProgress from "@/components/checkout/CheckoutProgress";
 import StepContactInfo from "@/components/checkout/StepContactInfo";
 import StepShipping from "@/components/checkout/StepShipping";
 import StepReview from "@/components/checkout/StepReview";
+import DealerDirectCheckout from "@/components/checkout/DealerDirectCheckout";
 import { motion, AnimatePresence } from "framer-motion";
 import DirhamIcon from "@/components/DirhamIcon";
 
@@ -35,10 +37,12 @@ const CheckoutPage = () => {
     useCheckoutLeadAutoSave();
   const { data: shippingMethods = [] } = useShippingMethods(true);
   const { t } = useLanguage();
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const isDealer = !!user && profile?.role === "dealer" && profile?.is_approved;
 
   const [step, setStep] = useState(0);
+  const [editingDealerInfo, setEditingDealerInfo] = useState(false);
+  const hasEditedFormRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState("");
@@ -59,15 +63,25 @@ const CheckoutPage = () => {
   }, [shippingMethods]);
 
   useEffect(() => {
-    if (user) {
-      setForm((prev) => ({
-        ...prev,
-        fullName: prev.fullName || user.user_metadata?.full_name || "",
-        phone: prev.phone || user.user_metadata?.phone || "",
-        area: prev.area || user.user_metadata?.area || "",
-      }));
+    if ((!user && !profile) || hasEditedFormRef.current) return;
+    setForm((prev) => ({
+      ...prev,
+      fullName:
+        profile?.full_name || user?.user_metadata?.full_name || prev.fullName,
+      phone: profile?.phone || user?.user_metadata?.phone || prev.phone,
+      area: profile?.area || user?.user_metadata?.area || prev.area,
+      address:
+        profile?.sponsored_details ||
+        user?.user_metadata?.sponsored_details ||
+        prev.address,
+    }));
+  }, [user, profile]);
+
+  useEffect(() => {
+    if (!orderPlaced && items.length === 0) {
+      navigate("/cart", { replace: true });
     }
-  }, [user]);
+  }, [orderPlaced, items.length, navigate]);
 
   const selectedShipping = shippingMethods.find(
     (s) => s.id === selectedShippingId,
@@ -112,6 +126,9 @@ const CheckoutPage = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
+    if (name !== "notes") {
+      hasEditedFormRef.current = true;
+    }
     setForm((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
@@ -203,9 +220,29 @@ const CheckoutPage = () => {
     }
   };
 
+  const handleDealerSubmit = () => {
+    if (!validateStep0()) {
+      setEditingDealerInfo(true);
+      toast.error(t("checkout.fill_required"));
+      return;
+    }
+    handleSubmit();
+  };
+
   if (!orderPlaced && items.length === 0) {
-    navigate("/cart");
     return null;
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="pt-32 pb-20 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+        <Footer />
+      </div>
+    );
   }
 
   if (orderPlaced) {
@@ -233,16 +270,16 @@ const CheckoutPage = () => {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
-              to="/parts"
+              to={isDealer ? "/dealer/dashboard" : "/parts"}
               className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md"
             >
               {t("checkout.continue_shopping")}
             </Link>
             <Link
-              to="/"
+              to={isDealer ? "/dealer/orders" : "/"}
               className="inline-flex items-center justify-center gap-2 border border-border text-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-muted transition-all rounded-md"
             >
-              {t("checkout.go_home")}
+              {isDealer ? "My Orders" : t("checkout.go_home")}
             </Link>
           </div>
         </div>
@@ -281,84 +318,109 @@ const CheckoutPage = () => {
             </div>
           </div>
 
-          <CheckoutProgress currentStep={step} />
-
-          <div className="bg-card border border-border rounded-xl p-6 md:p-8 shadow-sm">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step}
-                variants={stepVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.25 }}
-              >
-                {step === 0 && (
-                  <StepContactInfo
-                    form={form}
-                    errors={errors}
-                    onChange={handleChange}
-                  />
-                )}
-                {step === 1 && (
-                  <StepShipping
-                    methods={shippingMethods}
-                    selectedId={selectedShippingId}
-                    onSelect={setSelectedShippingId}
-                  />
-                )}
-                {step === 2 && (
-                  <StepReview
-                    form={form}
-                    items={items}
-                    cartTotal={cartTotal}
-                    shippingName={selectedShipping?.name || ""}
-                    shippingCharge={shippingCharge}
-                    total={total}
-                    discountAmount={discountAmount}
-                    appliedCoupon={appliedCoupon}
-                    onEditStep={setStep}
-                  />
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Navigation buttons */}
-            <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
-              {step > 0 ? (
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className="font-body text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-                >
-                  <ArrowLeft className="w-4 h-4" /> {t("checkout.back")}
-                </button>
-              ) : (
-                <div />
-              )}
-
-              {step < 2 ? (
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md flex items-center gap-2"
-                >
-                  {t("checkout.next")} <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50"
-                >
-                  {isSubmitting
-                    ? t("checkout.placing")
-                    : t("checkout.place_order")}
-                </button>
-              )}
+          {isDealer ? (
+            <div className="bg-card border border-border rounded-xl p-6 md:p-8 shadow-sm">
+              <DealerDirectCheckout
+                form={form}
+                errors={errors}
+                onChange={handleChange}
+                items={items}
+                cartTotal={cartTotal}
+                shippingMethods={shippingMethods}
+                selectedShippingId={selectedShippingId}
+                onSelectShipping={setSelectedShippingId}
+                shippingCharge={shippingCharge}
+                total={total}
+                discountAmount={discountAmount}
+                appliedCoupon={appliedCoupon}
+                isSubmitting={isSubmitting}
+                onSubmit={handleDealerSubmit}
+                editingInfo={editingDealerInfo}
+                onToggleEditInfo={() => setEditingDealerInfo((prev) => !prev)}
+              />
             </div>
-          </div>
+          ) : (
+            <>
+              <CheckoutProgress currentStep={step} />
+
+              <div className="bg-card border border-border rounded-xl p-6 md:p-8 shadow-sm">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={step}
+                    variants={stepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.25 }}
+                  >
+                    {step === 0 && (
+                      <StepContactInfo
+                        form={form}
+                        errors={errors}
+                        onChange={handleChange}
+                      />
+                    )}
+                    {step === 1 && (
+                      <StepShipping
+                        methods={shippingMethods}
+                        selectedId={selectedShippingId}
+                        onSelect={setSelectedShippingId}
+                      />
+                    )}
+                    {step === 2 && (
+                      <StepReview
+                        form={form}
+                        items={items}
+                        cartTotal={cartTotal}
+                        shippingName={selectedShipping?.name || ""}
+                        shippingCharge={shippingCharge}
+                        total={total}
+                        discountAmount={discountAmount}
+                        appliedCoupon={appliedCoupon}
+                        onEditStep={setStep}
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Navigation buttons */}
+                <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
+                  {step > 0 ? (
+                    <button
+                      type="button"
+                      onClick={prevStep}
+                      className="font-body text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                    >
+                      <ArrowLeft className="w-4 h-4" /> {t("checkout.back")}
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+
+                  {step < 2 ? (
+                    <button
+                      type="button"
+                      onClick={nextStep}
+                      className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md flex items-center gap-2"
+                    >
+                      {t("checkout.next")} <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      disabled={isSubmitting}
+                      className="bg-primary text-primary-foreground px-8 py-3 font-body text-sm font-bold tracking-wider uppercase hover:bg-primary/90 transition-all rounded-md disabled:opacity-50"
+                    >
+                      {isSubmitting
+                        ? t("checkout.placing")
+                        : t("checkout.place_order")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Mini order summary below on mobile */}
           <div className="mt-4 bg-muted/50 rounded-lg p-4 flex items-center justify-between font-body text-sm">
