@@ -26,6 +26,11 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { FieldOrderDialog } from "@/components/admin/FieldOrderDialog";
 import { CreateCustomerModal } from "@/components/admin/CreateCustomerModal";
 import { AdminOrdersQuickView } from "@/components/admin/AdminOrdersQuickView";
+import {
+  getSalesmanCustomerIds,
+  isSalesmanFieldOrder,
+  resolveSalesmanIdentity,
+} from "@/lib/salesman-isolation";
 
 interface SalesmanDashboardProps {
   salesmanId?: string;
@@ -46,73 +51,37 @@ export const SalesmanDashboard: React.FC<SalesmanDashboardProps> = ({
   const [createModalType, setCreateModalType] = useState<"Retail" | "Dealer">("Dealer");
 
   // Determine current salesman identity
-  const currentUserId = propSalesmanId || user?.id;
-  const currentSalesmanName =
-    propSalesmanName ||
-    user?.user_metadata?.full_name ||
-    user?.email?.split("@")[0] ||
-    "Sales Representative";
-  const normalizedRepName = currentSalesmanName.toLowerCase().trim();
+  const baseIdentity = useMemo(() => resolveSalesmanIdentity(user), [user]);
+  const identity = useMemo(
+    () => ({
+      id: propSalesmanId || baseIdentity.id,
+      name: propSalesmanName || baseIdentity.name,
+    }),
+    [propSalesmanId, propSalesmanName, baseIdentity]
+  );
+  const currentSalesmanName = identity.name || "Sales Representative";
 
   // Customers assigned to or touched by this salesman
-  const myCustomerIds = useMemo(() => {
-    const ids = new Set<string>();
-    customers.forEach((c: any) => {
-      if (c.salesman_id && c.salesman_id === currentUserId) {
-        ids.add(c.id);
-      }
-    });
-    allOrders.forEach((o: any) => {
-      const matchId = o.salesman_id && currentUserId && o.salesman_id === currentUserId;
-      const matchName =
-        o.salesman_name &&
-        normalizedRepName &&
-        o.salesman_name.toLowerCase().trim() === normalizedRepName;
-      const isField = o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-");
-      if ((matchId || matchName || isField) && o.customer_id) {
-        ids.add(o.customer_id);
-      }
-    });
-
-    // Always include Dealer shops with field orders
-    (customers || []).forEach((c: any) => {
-      if (c.customer_group === "Dealer") {
-        const hasFieldOrder = (allOrders || []).some(
-          (o: any) => o.customer_id === c.id && (o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-"))
-        );
-        if (hasFieldOrder && (!c.salesman_id || c.salesman_id === currentUserId)) {
-          ids.add(c.id);
-        }
-      }
-    });
-
-    try {
-      const cache = JSON.parse(localStorage.getItem("salesman_orders_cache") || "{}");
-      Object.values(cache).forEach((entry: any) => {
-        if (entry?.customer_id) ids.add(entry.customer_id);
-      });
-    } catch {}
-
-    return ids;
-  }, [customers, allOrders, currentUserId, normalizedRepName]);
+  const myCustomerIds = useMemo(
+    () =>
+      getSalesmanCustomerIds({
+        identity,
+        customers,
+        orders: allOrders,
+      }),
+    [identity, customers, allOrders]
+  );
 
   // Helper to check if an order belongs to this salesman (strictly field marketing)
-  const isMyOrder = (o: any) => {
-    const isField = o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-");
-    if (!isField) return false;
-
-    if (o.salesman_id && currentUserId && o.salesman_id === currentUserId) return true;
-    if (o.salesman_name && o.salesman_name.toLowerCase().trim() === normalizedRepName) return true;
-    const isMyCustomer = o.customer_id && myCustomerIds.has(o.customer_id);
-    if (isMyCustomer) return true;
-    if (!o.salesman_id || o.salesman_id === currentUserId) return true;
-    return false;
-  };
+  const isMyOrder = (o: any) =>
+    isSalesmanFieldOrder({ order: o, identity, customers });
 
   // Strictly filter field marketing orders belonging to this representative
   const myOrders = useMemo(() => {
-    return allOrders.filter(isMyOrder);
-  }, [allOrders, currentUserId, normalizedRepName, myCustomerIds]);
+    return allOrders.filter((o: any) =>
+      isSalesmanFieldOrder({ order: o, identity, customers })
+    );
+  }, [allOrders, identity, customers]);
 
   // Receivables under this salesman's shops
   let regularReceivable = 0;

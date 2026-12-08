@@ -34,6 +34,10 @@ import { toast } from "sonner";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { printInvoice, printCourierSlip } from "@/components/admin/InvoicePrint";
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
+import {
+  getSalesmanCustomerIds,
+  isSalesmanFieldOrder,
+} from "@/lib/salesman-isolation";
 
 // ─── Types ─────────────────────────────────────────────────
 interface SalesmanProfile {
@@ -149,120 +153,22 @@ const FieldMarketersPage = () => {
   });
 
   // ─── Helper: Resolve customer IDs belonging to a salesman ────────
-  const getSalesmanCustomerIds = (sm: { id: string; full_name?: string | null }) => {
-    const ids = new Set<string>();
-    const normalizedName = (sm.full_name || "").toLowerCase().trim();
-
-    // Identify registered salesmen other than this one (only real sales reps, never admins)
-    const otherSalesmen = salesmen.filter(
-      (s) => s.id !== sm.id && s.roles.some((r) => r.toLowerCase().includes("sales"))
-    );
-    const otherSalesmenIds = new Set(otherSalesmen.map((s) => s.id));
-    const otherSalesmenNames = new Set(
-      otherSalesmen
-        .map((s) => (s.full_name || "").toLowerCase().trim())
-        .filter(Boolean)
-    );
-
-    // 1. Direct assignment in customers table
-    (customers || []).forEach((c: any) => {
-      if (c.salesman_id && c.salesman_id === sm.id) {
-        ids.add(c.id);
-      }
-      if (c.salesman_name && c.salesman_name.toLowerCase().trim() === normalizedName) {
-        ids.add(c.id);
-      }
+  const getProfileCustomerIds = (sm: { id: string; full_name?: string | null }) =>
+    getSalesmanCustomerIds({
+      identity: { id: sm.id, name: sm.full_name },
+      customers,
+      orders: allOrders,
     });
-
-    // 2. Customers touched by salesman's direct orders
-    (allOrders || []).forEach((o: any) => {
-      const matchId = o.salesman_id && o.salesman_id === sm.id;
-      const matchName = o.salesman_name && normalizedName && o.salesman_name.toLowerCase().trim() === normalizedName;
-      if ((matchId || matchName) && o.customer_id) {
-        ids.add(o.customer_id);
-      }
-    });
-
-    // 3. Customers from local cache where salesman booked field orders or created shops
-    try {
-      const cache = JSON.parse(localStorage.getItem("salesman_orders_cache") || "{}");
-      Object.values(cache).forEach((entry: any) => {
-        if (entry?.customer_id) {
-          const entrySmId = entry.salesman_id;
-          const entrySmName = (entry.salesman_name || "").toLowerCase().trim();
-          const isNotOther = !otherSalesmenIds.has(entrySmId) && !otherSalesmenNames.has(entrySmName);
-          if (isNotOther) {
-            ids.add(entry.customer_id);
-          }
-        }
-      });
-    } catch {}
-
-    // 4. Any customer associated with a field marketing order (SO-FLD-) not claimed by another registered salesman
-    (allOrders || []).forEach((o: any) => {
-      const isField = o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-");
-      const isNotOtherSalesman = !otherSalesmenIds.has(o.salesman_id) && !otherSalesmenNames.has((o.salesman_name || "").toLowerCase().trim());
-      if (isField && isNotOtherSalesman && o.customer_id) {
-        const cust = (customers || []).find((c: any) => c.id === o.customer_id);
-        const custNotOther = !otherSalesmenIds.has(cust?.salesman_id);
-        if (custNotOther) {
-          ids.add(o.customer_id);
-        }
-      }
-    });
-
-    // 5. Always include Dealer shops (e.g. Test Field Shop, Al Baraka Auto Spares) that have field marketing orders
-    (customers || []).forEach((c: any) => {
-      if (c.customer_group === "Dealer") {
-        const hasFieldOrder = (allOrders || []).some(
-          (o: any) => o.customer_id === c.id && (o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-"))
-        );
-        if (hasFieldOrder && (!c.salesman_id || c.salesman_id === sm.id || !otherSalesmenIds.has(c.salesman_id))) {
-          ids.add(c.id);
-        }
-      }
-    });
-
-    return ids;
-  };
 
   // ─── Helper: Filter orders belonging to a salesman ───────────────
-  const getSalesmanOrders = (sm: { id: string; full_name?: string | null }, myCustomerIds: Set<string>) => {
-    const normalizedName = (sm.full_name || "").toLowerCase().trim();
-
-    const otherSalesmen = salesmen.filter(
-      (s) => s.id !== sm.id && s.roles.some((r) => r.toLowerCase().includes("sales"))
+  const getSalesmanOrders = (sm: { id: string; full_name?: string | null }) =>
+    (allOrders || []).filter((o: any) =>
+      isSalesmanFieldOrder({
+        order: o,
+        identity: { id: sm.id, name: sm.full_name },
+        customers,
+      })
     );
-    const otherSalesmenIds = new Set(otherSalesmen.map((s) => s.id));
-    const otherSalesmenNames = new Set(
-      otherSalesmen
-        .map((s) => (s.full_name || "").toLowerCase().trim())
-        .filter(Boolean)
-    );
-
-    return (allOrders || []).filter((o: any) => {
-      // Exclude if explicitly claimed by another distinct registered salesman
-      if (o.salesman_id && otherSalesmenIds.has(o.salesman_id)) return false;
-      if (o.salesman_name && otherSalesmenNames.has(o.salesman_name.toLowerCase().trim())) return false;
-
-      // Strictly field marketing orders only
-      const isField = o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-");
-      if (!isField) return false;
-
-      // 1. Direct assignment via salesman_id
-      if (o.salesman_id && o.salesman_id === sm.id) return true;
-
-      // 2. Match by salesman_name
-      if (o.salesman_name && normalizedName && o.salesman_name.toLowerCase().trim() === normalizedName) return true;
-
-      // 3. Field orders belonging to client shops in this salesman's territory or unassigned field bookings
-      const isMyCustomer = o.customer_id && myCustomerIds.has(o.customer_id);
-      if (isMyCustomer) return true;
-      if (!o.salesman_id || o.salesman_id === sm.id || !otherSalesmenIds.has(o.salesman_id)) return true;
-
-      return false;
-    });
-  };
 
   // ─── Helper: Get shops belonging to a salesman with stats ────────
   const getSalesmanShops = (myCustomerIds: Set<string>, smOrders: any[]) => {
@@ -288,8 +194,8 @@ const FieldMarketersPage = () => {
   // ─── Compute salesman-level stats ────────────────────
   const salesmenWithStats = useMemo(() => {
     return salesmen.map((sm) => {
-      const myCustomerIds = getSalesmanCustomerIds(sm);
-      const smOrders = getSalesmanOrders(sm, myCustomerIds);
+      const myCustomerIds = getProfileCustomerIds(sm);
+      const smOrders = getSalesmanOrders(sm);
       const smShops = getSalesmanShops(myCustomerIds, smOrders);
 
       const totalOrders = smOrders.length;
@@ -348,12 +254,12 @@ const FieldMarketersPage = () => {
   // ─── Selected salesman's customer IDs, orders & shops ─────
   const selectedSalesmanCustomerIds = useMemo(() => {
     if (!selectedSalesman) return new Set<string>();
-    return getSalesmanCustomerIds(selectedSalesman);
-  }, [selectedSalesman, customers, allOrders, salesmen]);
+    return getProfileCustomerIds(selectedSalesman);
+  }, [selectedSalesman, customers, allOrders]);
 
   const selectedSalesmanOrders = useMemo(() => {
     if (!selectedSalesman) return [];
-    let orders = getSalesmanOrders(selectedSalesman, selectedSalesmanCustomerIds);
+    let orders = getSalesmanOrders(selectedSalesman);
 
     if (orderStatusFilter === "all") {
       orders = orders.filter((o: any) => (o.status || "").toLowerCase() !== "delivered");
@@ -372,11 +278,11 @@ const FieldMarketersPage = () => {
     }
 
     return orders;
-  }, [allOrders, selectedSalesman, selectedSalesmanCustomerIds, orderStatusFilter, orderSearch]);
+  }, [allOrders, customers, selectedSalesman, orderStatusFilter, orderSearch]);
 
   const selectedSalesmanShops = useMemo(() => {
     if (!selectedSalesman) return [];
-    const allSmOrders = getSalesmanOrders(selectedSalesman, selectedSalesmanCustomerIds);
+    const allSmOrders = getSalesmanOrders(selectedSalesman);
     return getSalesmanShops(selectedSalesmanCustomerIds, allSmOrders);
   }, [selectedSalesman, selectedSalesmanCustomerIds, allOrders, customers, trialBalance, customerDueMap]);
 

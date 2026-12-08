@@ -368,11 +368,16 @@ export const useAddOrder = () => {
           error.message?.includes("order_source") ||
           error.message?.includes("notes"))
       ) {
-        console.warn("Retrying sales_orders insert without optional columns:", error.message);
-        delete salesOrderPayload.notes;
-        delete salesOrderPayload.salesman_id;
-        delete salesOrderPayload.salesman_name;
-        delete salesOrderPayload.order_source;
+        console.warn("Retrying sales_orders insert without missing optional columns:", error.message);
+        const msg = (error.message || "").toLowerCase();
+        const optionalCols = ["notes", "salesman_id", "salesman_name", "order_source"] as const;
+        const mentionedCols = optionalCols.filter((col) => msg.includes(col));
+
+        // Strip only the failing column(s) first so salesman attribution is preserved if only e.g. `notes` is missing
+        const colsToStrip = mentionedCols.length > 0 ? mentionedCols : optionalCols;
+        for (const col of colsToStrip) {
+          delete salesOrderPayload[col];
+        }
 
         const retry = await supabase
           .from("sales_orders")
@@ -381,6 +386,23 @@ export const useAddOrder = () => {
           .single();
         data = retry.data;
         error = retry.error;
+
+        if (
+          error &&
+          mentionedCols.length > 0 &&
+          (error.code === "PGRST204" || error.code === "42703" || error.message?.includes("column"))
+        ) {
+          for (const col of optionalCols) {
+            delete salesOrderPayload[col];
+          }
+          const finalRetry = await supabase
+            .from("sales_orders")
+            .insert(salesOrderPayload)
+            .select()
+            .single();
+          data = finalRetry.data;
+          error = finalRetry.error;
+        }
       }
 
       let salesOrderData = data;

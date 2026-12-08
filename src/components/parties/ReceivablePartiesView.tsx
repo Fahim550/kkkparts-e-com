@@ -4,6 +4,7 @@ import { PartyTopActionBar } from "@/components/admin/PartyTopActionBar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
+import { getSalesmanCustomerIds, resolveSalesmanIdentity } from "@/lib/salesman-isolation";
 import {
   Dialog,
   DialogContent,
@@ -122,51 +123,18 @@ export const ReceivablePartiesView = ({
   // Filter transactions by source channel: All, Field Marketing, Office / Admin
   const [channelFilter, setChannelFilter] = useState<"all" | "field" | "office">("all");
 
+  const identity = useMemo(() => resolveSalesmanIdentity(user), [user]);
+
   // Compute customers under this salesman's territory or with booked orders
-  const myCustomerIds = useMemo(() => {
-    const ids = new Set<string>();
-    const repName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "";
-    const normalizedRepName = repName.toLowerCase().trim();
-
-    (customers || []).forEach((c: any) => {
-      if (c.salesman_id && currentUserId && c.salesman_id === currentUserId) {
-        ids.add(c.id);
-      }
-    });
-
-    (allOrders || []).forEach((o: any) => {
-      const matchId = o.salesman_id && currentUserId && o.salesman_id === currentUserId;
-      const matchName =
-        o.salesman_name &&
-        normalizedRepName &&
-        o.salesman_name.toLowerCase().trim() === normalizedRepName;
-      const isField = o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-");
-      if ((matchId || matchName || isField) && o.customer_id) {
-        ids.add(o.customer_id);
-      }
-    });
-
-    // Always include Dealer shops with field orders
-    (customers || []).forEach((c: any) => {
-      if (c.customer_group === "Dealer") {
-        const hasFieldOrder = (allOrders || []).some(
-          (o: any) => o.customer_id === c.id && (o.order_source === "field_marketing" || o.order_number?.startsWith("SO-FLD-"))
-        );
-        if (hasFieldOrder && (!c.salesman_id || c.salesman_id === currentUserId)) {
-          ids.add(c.id);
-        }
-      }
-    });
-
-    try {
-      const cache = JSON.parse(localStorage.getItem("salesman_orders_cache") || "{}");
-      Object.values(cache).forEach((entry: any) => {
-        if (entry?.customer_id) ids.add(entry.customer_id);
-      });
-    } catch {}
-
-    return ids;
-  }, [customers, allOrders, currentUserId, user]);
+  const myCustomerIds = useMemo(
+    () =>
+      getSalesmanCustomerIds({
+        identity,
+        customers,
+        orders: allOrders,
+      }),
+    [identity, customers, allOrders]
+  );
 
   // Compute parties with real balances
   const partiesWithBalance = useMemo(() => {
@@ -219,7 +187,7 @@ export const ReceivablePartiesView = ({
     });
 
     return parties;
-  }, [customers, trialBalance, customerDueMap, searchTerm, activeTab, balanceFilter, sortField, sortOrder, territoryFilter, currentUserId]);
+  }, [customers, trialBalance, customerDueMap, searchTerm, activeTab, balanceFilter, sortField, sortOrder, territoryFilter, currentUserId, isSalesmanOnly, myCustomerIds]);
 
   const selectedParty = useMemo(() => {
     return partiesWithBalance.find((p: any) => p.id === selectedPartyId) || partiesWithBalance[0];
