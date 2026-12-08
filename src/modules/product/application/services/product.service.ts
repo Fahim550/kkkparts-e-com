@@ -8,11 +8,16 @@ import {
   UpdateProductDTO,
   UpdateProductVariationDTO,
 } from "../../domain/types";
+import { RawStockBalanceRow } from "../../domain/stock-summary";
 import { ProductRepository } from "../../infrastructure/repositories/product.repository";
 
 export class ProductService {
   static async getAllProductTemplates(): Promise<ProductTemplateWithDetails[]> {
     return await ProductRepository.getAllTemplates();
+  }
+
+  static async getAllStockBalances(): Promise<RawStockBalanceRow[]> {
+    return await ProductRepository.getAllStockBalances();
   }
 
   static async getProductTemplateById(

@@ -25,6 +25,9 @@ export const useStock = (warehouseId?: string) => {
       queryClient.invalidateQueries({
         queryKey: ["stock-balances", variables.to_warehouse_id],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["stock-balances", "product-summary"],
+      });
       toast({
         title: "Success",
         description: "Stock transferred successfully.",

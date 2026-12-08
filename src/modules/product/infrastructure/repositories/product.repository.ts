@@ -14,6 +14,7 @@ import {
   CreateProductVariationDTO,
   UpdateProductVariationDTO,
 } from "../../domain/types";
+import { RawStockBalanceRow } from "../../domain/stock-summary";
 
 const VARIATION_REF_TABLES = [
   { table: "sales_order_items", key: "salesOrders" },
@@ -174,6 +175,26 @@ export class ProductRepository {
     // The cast is necessary because Supabase's generated types don't inherently deeply nest properly with all the custom joins,
     // but we know at runtime this matches ProductTemplateWithDetails.
     return (data || []) as unknown as ProductTemplateWithDetails[];
+  }
+
+  static async getAllStockBalances(): Promise<RawStockBalanceRow[]> {
+    const { data, error } = await supabase
+      .from("stock_balances")
+      .select("variation_id, warehouse_id, quantity, warehouses(id, name)");
+
+    if (error) {
+      console.warn(
+        "ProductRepository.getAllStockBalances join query failed, falling back:",
+        error,
+      );
+      const { data: fallback, error: fbErr } = await supabase
+        .from("stock_balances")
+        .select("variation_id, warehouse_id, quantity");
+      if (fbErr) throw fbErr;
+      return (fallback || []) as RawStockBalanceRow[];
+    }
+
+    return (data || []) as unknown as RawStockBalanceRow[];
   }
 
   static async getTemplateById(

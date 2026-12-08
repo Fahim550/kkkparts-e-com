@@ -18,6 +18,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   type ArchiveFilterTab,
   filterByArchiveStatus,
   ProductDeleteBlockedError,
@@ -42,9 +49,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ProductTemplateWithDetails } from "../../domain/types";
+import {
+  buildProductStockMap,
+  getDisplayStockForWarehouse,
+  matchesStockFilter,
+  type StockFilterMode,
+} from "../../domain/stock-summary";
+import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 import ProductImportModal from "../components/ProductImportModal";
+import ProductStockCell from "../components/ProductStockCell";
 import {
   useDeleteProductTemplate,
+  useProductStockBalances,
   useProductTemplates,
   useSetProductActive,
 } from "../hooks/useProducts";
@@ -58,6 +74,13 @@ interface ArchivePromptState {
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products, isLoading, isError, refetch } = useProductTemplates();
+  const {
+    data: stockBalances,
+    isLoading: isLoadingStock,
+    isError: isStockError,
+    refetch: refetchStock,
+  } = useProductStockBalances();
+  const { warehouses = [] } = useWarehouses();
   const deleteProduct = useDeleteProductTemplate();
   const setProductActive = useSetProductActive();
 
@@ -66,6 +89,8 @@ export default function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState<ProductTemplateWithDetails | null>(null);
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [archiveTab, setArchiveTab] = useState<ArchiveFilterTab>("active");
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>("all");
+  const [stockFilter, setStockFilter] = useState<StockFilterMode>("all");
   const [deleteTarget, setDeleteTarget] = useState<ProductTemplateWithDetails | null>(null);
   const [archivePrompt, setArchivePrompt] = useState<ArchivePromptState | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -97,14 +122,45 @@ export default function ProductsPage() {
     );
   };
 
+  const productStockMap = useMemo(
+    () => buildProductStockMap(products, stockBalances, warehouses),
+    [products, stockBalances, warehouses],
+  );
+
+  const selectedWarehouseName = useMemo(() => {
+    if (selectedWarehouseId === "all") return null;
+    return (
+      warehouses.find((w) => w.id === selectedWarehouseId)?.name || "Warehouse"
+    );
+  }, [warehouses, selectedWarehouseId]);
+
   const tabProducts = useMemo(
     () => filterByArchiveStatus(products, archiveTab),
     [products, archiveTab],
   );
 
   const filteredProducts = useMemo(
-    () => tabProducts.filter((p) => matchesSearch(p, search)),
-    [tabProducts, search],
+    () =>
+      tabProducts.filter((p) => {
+        if (!matchesSearch(p, search)) return false;
+        if (stockFilter !== "all" && !(isLoadingStock && !stockBalances)) {
+          const qty = getDisplayStockForWarehouse(
+            productStockMap.get(p.id),
+            selectedWarehouseId,
+          );
+          if (!matchesStockFilter(qty, stockFilter)) return false;
+        }
+        return true;
+      }),
+    [
+      tabProducts,
+      search,
+      stockFilter,
+      isLoadingStock,
+      stockBalances,
+      productStockMap,
+      selectedWarehouseId,
+    ],
   );
 
   const archivedSearchMatches = useMemo(() => {
@@ -207,8 +263,40 @@ export default function ProductsPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative w-full sm:w-80">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={selectedWarehouseId}
+            onValueChange={setSelectedWarehouseId}
+          >
+            <SelectTrigger className="w-44 h-9 text-xs">
+              <SelectValue placeholder="All Warehouses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Warehouses</SelectItem>
+              {warehouses.map((wh) => (
+                <SelectItem key={wh.id} value={wh.id}>
+                  {wh.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={stockFilter}
+            onValueChange={(v) => setStockFilter(v as StockFilterMode)}
+          >
+            <SelectTrigger className="w-36 h-9 text-xs">
+              <SelectValue placeholder="All Stock" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Stock</SelectItem>
+              <SelectItem value="in_stock">In Stock (&gt; 0)</SelectItem>
+              <SelectItem value="out_of_stock">Out of Stock (0)</SelectItem>
+              <SelectItem value="negative">Negative (&lt; 0)</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <div className="relative w-full sm:w-72">
             <Input
               placeholder="Search by product name, code, brand..."
               value={search}
@@ -250,6 +338,11 @@ export default function ProductsPage() {
               <TableHead>Brand</TableHead>
               <TableHead>Price (OMR)</TableHead>
               <TableHead>Variants</TableHead>
+              <TableHead>
+                {selectedWarehouseName
+                  ? `Stock (${selectedWarehouseName})`
+                  : "Stock Qty"}
+              </TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -268,6 +361,7 @@ export default function ProductsPage() {
                   <TableCell><div className="h-4 w-14 bg-muted/60 rounded" /></TableCell>
                   <TableCell><div className="h-4 w-10 bg-muted/50 rounded" /></TableCell>
                   <TableCell><div className="h-5 w-14 bg-muted/60 rounded-full" /></TableCell>
+                  <TableCell><div className="h-5 w-14 bg-muted/60 rounded-full" /></TableCell>
                   <TableCell className="text-right">
                     <div className="h-8 w-16 bg-muted/60 rounded ml-auto" />
                   </TableCell>
@@ -275,7 +369,7 @@ export default function ProductsPage() {
               ))
             ) : isError ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8">
+                <TableCell colSpan={10} className="text-center py-8">
                   <p className="text-sm text-destructive font-medium mb-3">
                     Failed to load products. Please check your network.
                   </p>
@@ -327,6 +421,15 @@ export default function ProductsPage() {
                       <Box className="w-4 h-4 text-muted-foreground" />
                       {product.variations?.length || 0}
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <ProductStockCell
+                      productName={product.name}
+                      summary={productStockMap.get(product.id)}
+                      selectedWarehouseId={selectedWarehouseId}
+                      isLoading={isLoadingStock}
+                      isError={isStockError}
+                    />
                   </TableCell>
                   <TableCell>
                     <span
@@ -386,7 +489,7 @@ export default function ProductsPage() {
             {!isLoading && !isError && filteredProducts.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center py-8 text-muted-foreground"
                 >
                   <div>
@@ -523,7 +626,10 @@ export default function ProductsPage() {
       <ProductImportModal
         isOpen={isImportOpen}
         onOpenChange={setIsImportOpen}
-        onImportSuccess={() => refetch()}
+        onImportSuccess={() => {
+          refetch();
+          refetchStock();
+        }}
       />
     </div>
   );

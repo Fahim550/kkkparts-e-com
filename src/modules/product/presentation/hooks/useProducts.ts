@@ -10,6 +10,7 @@ import {
 export const PRODUCT_KEYS = {
   templates: ["products", "templates"] as const,
   templateDetail: (id: string) => ["products", "templates", id] as const,
+  stockSummary: ["stock-balances", "product-summary"] as const,
 };
 
 function invalidateProductCatalogQueries(
@@ -21,6 +22,7 @@ function invalidateProductCatalogQueries(
   queryClient.invalidateQueries({ queryKey: ["products", "active"] });
   queryClient.invalidateQueries({ queryKey: ["pos-price-list-items"] });
   queryClient.invalidateQueries({ queryKey: ["pos-warehouse-stock"] });
+  queryClient.invalidateQueries({ queryKey: ["stock-balances"] });
   if (templateId) {
     queryClient.invalidateQueries({
       queryKey: PRODUCT_KEYS.templateDetail(templateId),
@@ -33,6 +35,15 @@ export function useProductTemplates() {
     queryKey: PRODUCT_KEYS.templates,
     queryFn: () => ProductService.getAllProductTemplates(),
     staleTime: 1000 * 60 * 5,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useProductStockBalances() {
+  return useQuery({
+    queryKey: PRODUCT_KEYS.stockSummary,
+    queryFn: () => ProductService.getAllStockBalances(),
+    staleTime: 1000 * 30,
     placeholderData: keepPreviousData,
   });
 }
