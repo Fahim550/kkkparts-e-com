@@ -1,9 +1,10 @@
 import { useLanguage } from "@/context/LanguageContext";
+import { AppliedDiscountRule, getCartItemUnitPrice } from "@/lib/dealer-pricing";
 import { Pencil } from "lucide-react";
 import DirhamIcon from "@/components/DirhamIcon";
 
 interface CartItem {
-  product: { id: string; name: string; image: string; price: number };
+  product: { id: string; name: string; image: string; price: number; dealerPrice?: number };
   quantity: number;
   size: number;
   color: string;
@@ -17,6 +18,9 @@ interface StepReviewProps {
   shippingCharge: number;
   total: number;
   discountAmount: number;
+  couponDiscountAmount?: number;
+  appliedDiscountRules?: AppliedDiscountRule[];
+  isDealer?: boolean;
   appliedCoupon: { code: string } | null;
   onEditStep: (step: number) => void;
 }
@@ -29,6 +33,9 @@ const StepReview = ({
   shippingCharge,
   total,
   discountAmount,
+  couponDiscountAmount = discountAmount,
+  appliedDiscountRules = [],
+  isDealer = false,
   appliedCoupon,
   onEditStep,
 }: StepReviewProps) => {
@@ -121,8 +128,8 @@ const StepReview = ({
                   {t("size")} {item.size} · {item.color} · x{item.quantity}
                 </p>
                 <p className="font-body text-xs font-bold text-blue-500 flex items-center">
-                  <DirhamIcon className="w-2em] mr-1" />
-                  {(item.product.price * item.quantity).toFixed(3)}
+                  <DirhamIcon className="w-[2em] mr-1" />
+                  {(getCartItemUnitPrice(item as any, isDealer) * item.quantity).toFixed(3)}
                 </p>
               </div>
             </div>
@@ -152,12 +159,21 @@ const StepReview = ({
             )}
           </span>
         </div>
+        {appliedDiscountRules.map((rule) => (
+          <div key={rule.id} className="flex justify-between text-green-600">
+            <span>Special Offer ({rule.name})</span>
+            <span className="flex items-center">
+              -<DirhamIcon className="w-[1.2em] mx-1" />
+              {rule.amount.toFixed(3)}
+            </span>
+          </div>
+        ))}
         {appliedCoupon && (
           <div className="flex justify-between text-green-600">
             <span>Discount ({appliedCoupon.code})</span>
             <span className="flex items-center">
               -<DirhamIcon className="w-[1.2em] mx-1" />
-              {discountAmount.toFixed(3)}
+              {couponDiscountAmount.toFixed(3)}
             </span>
           </div>
         )}

@@ -109,9 +109,16 @@ const ProductPage = () => {
     isDealer && product?.dealerPrice != null
       ? product.dealerPrice
       : product?.price;
-  const displayPrice = selectedVariation?.price
-    ? Number(selectedVariation.price)
-    : basePrice || 0;
+  const displayPrice =
+    isDealer && product?.dealerPrice != null
+      ? product.dealerPrice
+      : selectedVariation?.price
+        ? Number(selectedVariation.price)
+        : basePrice || 0;
+  const activeOriginalPrice =
+    isDealer && product?.dealerOriginalPrice != null
+      ? product.dealerOriginalPrice
+      : product?.originalPrice;
   const variationStock = selectedVariation ? selectedVariation.stock : null;
   const currentStock =
     variationStock !== null ? variationStock : product?.stock;
@@ -346,21 +353,20 @@ const ProductPage = () => {
                   {Number(displayPrice || 0).toFixed(3)}
                 </span>
                 {isDealer &&
-                  product.dealerPrice != null &&
-                  !selectedVariation?.price && (
+                  product.dealerPrice != null && (
                     <span className="bg-neon/10 text-neon px-2 py-1 mb-2 text-[10px] font-bold tracking-widest uppercase rounded-sm border border-neon/20">
                       Dealer Price
                     </span>
                   )}
-                {product.originalPrice != null && Number(product.originalPrice) > 0 && (
+                {activeOriginalPrice != null && Number(activeOriginalPrice) > 0 && (
                   <div className="flex items-center gap-3 mb-1.5">
                     <span className="font-body text-lg font-bold text-gray-400 line-through decoration-gray-300 flex items-center">
                       <DirhamIcon className="mr-1 opacity-50" />
-                      {Number(product.originalPrice).toFixed(3)}
+                      {Number(activeOriginalPrice).toFixed(3)}
                     </span>
                     <span className="bg-red-500 text-white px-2.5 py-1 text-[11px] font-black tracking-widest uppercase rounded-sm">
                       {Math.round(
-                        (1 - displayPrice / product.originalPrice) * 100,
+                        (1 - displayPrice / activeOriginalPrice) * 100,
                       )}
                       % OFF
                     </span>

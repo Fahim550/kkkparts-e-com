@@ -24,6 +24,7 @@ vi.mock("@/context/CartContext", () => ({
           name: "Brake Pads",
           brand: "Toyota",
           price: 25,
+          dealerPrice: 20,
           category: "Brakes",
           image: "/placeholder.svg",
         },
@@ -32,10 +33,15 @@ vi.mock("@/context/CartContext", () => ({
         color: "Standard",
       },
     ],
-    cartTotal: 50,
+    cartTotal: 40,
     clearCart: mockClearCart,
     appliedCoupon: null,
-    discountAmount: 0,
+    discountAmount: 4,
+    couponDiscountAmount: 0,
+    autoDiscountAmount: 4,
+    appliedDiscountRules: [
+      { id: "rule-1", name: "Dealer Special 10%", amount: 4 },
+    ],
   }),
 }));
 
@@ -168,6 +174,7 @@ describe("CheckoutPage approved dealer flow", () => {
     );
 
     expect(screen.getByText("Brake Pads")).toBeInTheDocument();
+    expect(screen.getByText("Special Offer (Dealer Special 10%)")).toBeInTheDocument();
     expect(screen.queryByText("Approved Dealer Express Order")).not.toBeInTheDocument();
     expect(screen.queryByText("Contact Information")).not.toBeInTheDocument();
     expect(screen.queryByText("Notes")).not.toBeInTheDocument();
@@ -185,7 +192,14 @@ describe("CheckoutPage approved dealer flow", () => {
           customer_email: "dealer@example.com",
           customer_phone: "99112233",
           shipping_address: "Ruwi, Building 12, Industrial Area, Oman",
-          total: 50,
+          total: 36,
+          items: [
+            expect.objectContaining({
+              productId: "prod-1",
+              quantity: 2,
+              price: 20,
+            }),
+          ],
         }),
       );
     });

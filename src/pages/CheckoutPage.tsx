@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { getCartItemUnitPrice } from "@/lib/dealer-pricing";
 import { useAddOrder } from "@/hooks/useDatabase";
 import { useCheckoutLeadAutoSave } from "@/hooks/useCheckoutLeads";
 import { useFacebookTracking } from "@/hooks/useFacebookTracking";
@@ -28,8 +29,15 @@ import { motion, AnimatePresence } from "framer-motion";
 import DirhamIcon from "@/components/DirhamIcon";
 
 const CheckoutPage = () => {
-  const { items, cartTotal, clearCart, appliedCoupon, discountAmount } =
-    useCart();
+  const {
+    items,
+    cartTotal,
+    clearCart,
+    appliedCoupon,
+    discountAmount,
+    couponDiscountAmount = discountAmount,
+    appliedDiscountRules = [],
+  } = useCart();
   const addOrder = useAddOrder();
   const navigate = useNavigate();
   const { fbTrackInitiateCheckout, fbTrackPurchase } = useFacebookTracking();
@@ -116,7 +124,7 @@ const CheckoutPage = () => {
         size: item.size,
         color: item.color,
         quantity: item.quantity,
-        price: item.product.price,
+        price: getCartItemUnitPrice(item, Boolean(isDealer)),
       })),
       cartTotal: total,
     });
@@ -161,13 +169,19 @@ const CheckoutPage = () => {
       size: item.size,
       color: item.color,
       quantity: item.quantity,
-      price: item.product.price,
+      price: getCartItemUnitPrice(item, Boolean(isDealer)),
       image: item.product.image,
     }));
     const shippingAddress = form.area
       ? `${form.area}, ${form.address}, Oman`
       : `${form.address}, Oman`;
     const orderNumber = `ORD${String(Date.now()).slice(-6)}`;
+    const autoRulesNote =
+      appliedDiscountRules.length > 0
+        ? `\nSpecial Offers Applied: ${appliedDiscountRules
+            .map((r) => `${r.name} (-OMR ${r.amount.toFixed(3)})`)
+            .join(", ")}`
+        : "";
 
     try {
       await addOrder.mutateAsync({
@@ -180,7 +194,7 @@ const CheckoutPage = () => {
         status: "pending",
         payment_method: "cod",
         shipping_address: shippingAddress,
-        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? "Free" : "OMR " + Number(shippingCharge).toFixed(3)})` : ""}${appliedCoupon ? `\nCoupon Applied: ${appliedCoupon.code} (-OMR ${discountAmount.toFixed(3)})` : ""}`,
+        notes: `${form.notes}${selectedShipping ? `\nShipping: ${selectedShipping.name} (${shippingCharge === 0 ? "Free" : "OMR " + Number(shippingCharge).toFixed(3)})` : ""}${autoRulesNote}${appliedCoupon ? `\nCoupon Applied: ${appliedCoupon.code} (-OMR ${couponDiscountAmount.toFixed(3)})` : ""}`,
       });
       await markLeadCompleted();
 
@@ -329,6 +343,8 @@ const CheckoutPage = () => {
                 shippingCharge={shippingCharge}
                 total={total}
                 discountAmount={discountAmount}
+                couponDiscountAmount={couponDiscountAmount}
+                appliedDiscountRules={appliedDiscountRules}
                 appliedCoupon={appliedCoupon}
                 isSubmitting={isSubmitting}
                 onSubmit={handleDealerSubmit}
@@ -372,6 +388,9 @@ const CheckoutPage = () => {
                         shippingCharge={shippingCharge}
                         total={total}
                         discountAmount={discountAmount}
+                        couponDiscountAmount={couponDiscountAmount}
+                        appliedDiscountRules={appliedDiscountRules}
+                        isDealer={Boolean(isDealer)}
                         appliedCoupon={appliedCoupon}
                         onEditStep={setStep}
                       />

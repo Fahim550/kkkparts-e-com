@@ -1,5 +1,6 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { CartItem } from "@/context/CartContext";
+import { AppliedDiscountRule, getCartItemUnitPrice } from "@/lib/dealer-pricing";
 import DirhamIcon from "@/components/DirhamIcon";
 import StepContactInfo from "@/components/checkout/StepContactInfo";
 import { Loader2 } from "lucide-react";
@@ -21,6 +22,8 @@ interface DealerDirectCheckoutProps {
   shippingCharge: number;
   total: number;
   discountAmount: number;
+  couponDiscountAmount?: number;
+  appliedDiscountRules?: AppliedDiscountRule[];
   appliedCoupon: { code: string } | null;
   isSubmitting: boolean;
   onSubmit: () => void;
@@ -36,6 +39,8 @@ const DealerDirectCheckout = ({
   shippingCharge,
   total,
   discountAmount,
+  couponDiscountAmount = discountAmount,
+  appliedDiscountRules = [],
   appliedCoupon,
   isSubmitting,
   onSubmit,
@@ -83,7 +88,7 @@ const DealerDirectCheckout = ({
                 </p>
                 <p className="font-body text-xs font-bold text-blue-500 flex items-center">
                   <DirhamIcon className="w-[2em] mr-1" />
-                  {(item.product.price * item.quantity).toFixed(3)}
+                  {(getCartItemUnitPrice(item, true) * item.quantity).toFixed(3)}
                 </p>
               </div>
             </div>
@@ -113,12 +118,21 @@ const DealerDirectCheckout = ({
             )}
           </span>
         </div>
+        {appliedDiscountRules.map((rule) => (
+          <div key={rule.id} className="flex justify-between text-green-600">
+            <span>Special Offer ({rule.name})</span>
+            <span className="flex items-center">
+              -<DirhamIcon className="w-[1.2em] mx-1" />
+              {rule.amount.toFixed(3)}
+            </span>
+          </div>
+        ))}
         {appliedCoupon && (
           <div className="flex justify-between text-green-600">
             <span>Discount ({appliedCoupon.code})</span>
             <span className="flex items-center">
               -<DirhamIcon className="w-[1.2em] mx-1" />
-              {discountAmount.toFixed(3)}
+              {couponDiscountAmount.toFixed(3)}
             </span>
           </div>
         )}

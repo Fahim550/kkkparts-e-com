@@ -5,6 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useAuth } from "@/context/AuthContext";
+import { getCartItemUnitPrice } from "@/lib/dealer-pricing";
 import { motion } from "framer-motion";
 import DirhamIcon from "@/components/DirhamIcon";
 import { useState } from "react";
@@ -21,6 +22,8 @@ const CartPage = () => {
     applyCoupon,
     removeCoupon,
     discountAmount,
+    couponDiscountAmount = discountAmount,
+    appliedDiscountRules = [],
   } = useCart();
   const [couponCode, setCouponCode] = useState("");
   const [isValidating, setIsValidating] = useState(false);
@@ -210,7 +213,7 @@ const CartPage = () => {
                       </div>
                       <span className="font-heading font-bold text-blue-500">
                         <DirhamIcon className="w-[2em] mr-1" />
-                        {(item.product.price * item.quantity).toFixed(3)}
+                        {(getCartItemUnitPrice(item, isDealer) * item.quantity).toFixed(3)}
                       </span>
                     </div>
                   </div>
@@ -247,12 +250,21 @@ const CartPage = () => {
                     )}
                   </span>
                 </div>
+                {appliedDiscountRules.map((rule) => (
+                  <div key={rule.id} className="flex justify-between text-green-600">
+                    <span>Special Offer ({rule.name})</span>
+                    <span className="flex items-center">
+                      -<DirhamIcon className="w-[2em] mx-1" />
+                      {rule.amount.toFixed(3)}
+                    </span>
+                  </div>
+                ))}
                 {appliedCoupon && (
                   <div className="flex justify-between text-green-600">
                     <span>Discount ({appliedCoupon.code})</span>
                     <span className="flex items-center">
                       -<DirhamIcon className="w-[2em] mx-1" />
-                      {discountAmount.toFixed(3)}
+                      {couponDiscountAmount.toFixed(3)}
                     </span>
                   </div>
                 )}

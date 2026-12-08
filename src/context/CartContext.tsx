@@ -30,6 +30,13 @@ export interface CartProduct {
   itemCode?: string;
 }
 import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  AppliedDiscountRule,
+  DiscountRuleLike,
+  evaluateCartDiscountRules,
+  getCartItemUnitPrice,
+} from "@/lib/dealer-pricing";
 import { toast } from "sonner";
 
 export interface CartItem {
@@ -70,6 +77,9 @@ interface CartContextType {
   cartCount: number;
   appliedCoupon: AppliedCoupon | null;
   discountAmount: number;
+  couponDiscountAmount: number;
+  autoDiscountAmount: number;
+  appliedDiscountRules: AppliedDiscountRule[];
   applyCoupon: (coupon: AppliedCoupon) => void;
   removeCoupon: () => void;
 }
@@ -124,10 +134,34 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   const [state, setState] = useState<CartStorageState>(() =>
     loadOwnerState(ownerKey),
   );
+  const [discountRules, setDiscountRules] = useState<DiscountRuleLike[]>([]);
 
   useEffect(() => {
     setState(loadOwnerState(ownerKey));
   }, [ownerKey]);
+
+  useEffect(() => {
+    let active = true;
+    const loadDiscountRules = async () => {
+      try {
+        if (typeof supabase?.from !== "function") return;
+        const { data, error } = await supabase
+          .from("discount_rules")
+          .select("*, discount_rule_conditions(*)")
+          .eq("is_active", true)
+          .order("priority", { ascending: false });
+        if (!error && Array.isArray(data) && active) {
+          setDiscountRules(data as DiscountRuleLike[]);
+        }
+      } catch {
+        // Ignore if discount rules cannot be fetched in offline/test environments
+      }
+    };
+    loadDiscountRules();
+    return () => {
+      active = false;
+    };
+  }, [user?.id, isDealer]);
 
   useEffect(() => {
     if (state.owner !== ownerKey) return;
@@ -267,13 +301,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     [wishlist],
   );
 
-  const cartTotal = items.reduce((sum, i) => {
-    const activePrice =
-      isDealer && i.product.dealerPrice != null
-        ? i.product.dealerPrice
-        : i.product.price;
-    return sum + activePrice * i.quantity;
-  }, 0);
+  const cartTotal = items.reduce(
+    (sum, i) => sum + getCartItemUnitPrice(i, isDealer) * i.quantity,
+    0,
+  );
 
   const cartCount = items.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -285,17 +316,29 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     setState((prevState) => ({ ...prevState, appliedCoupon: null }));
   }, []);
 
-  let discountAmount = 0;
+  const { autoDiscountAmount, appliedRules: appliedDiscountRules } =
+    evaluateCartDiscountRules({
+      rules: discountRules,
+      items,
+      isDealer,
+      userId: user?.id,
+    });
+
+  let couponDiscountAmount = 0;
   if (appliedCoupon) {
     if (appliedCoupon.type === "percentage") {
-      discountAmount = cartTotal * (appliedCoupon.value / 100);
+      couponDiscountAmount = cartTotal * (appliedCoupon.value / 100);
     } else if (appliedCoupon.type === "fixed") {
-      discountAmount = appliedCoupon.value;
+      couponDiscountAmount = appliedCoupon.value;
     }
   }
+  couponDiscountAmount = Math.min(couponDiscountAmount, cartTotal);
 
-  // Ensure discount doesn't exceed cart total
-  discountAmount = Math.min(discountAmount, cartTotal);
+  // Ensure total discount doesn't exceed cart total
+  const discountAmount = Math.min(
+    cartTotal,
+    couponDiscountAmount + autoDiscountAmount,
+  );
 
   return (
     <CartContext.Provider
@@ -312,6 +355,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
         cartCount,
         appliedCoupon,
         discountAmount,
+        couponDiscountAmount,
+        autoDiscountAmount,
+        appliedDiscountRules,
         applyCoupon,
         removeCoupon,
       }}
