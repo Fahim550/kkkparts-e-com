@@ -409,6 +409,7 @@ export default function ProductsPage() {
                       productName={product.name}
                       summary={productStockMap.get(product.id)}
                       selectedWarehouseId={selectedWarehouseId}
+                      singleWarehouseMode
                       isLoading={isLoadingStock}
                       isError={isStockError}
                     />

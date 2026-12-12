@@ -14,6 +14,7 @@ interface ProductStockCellProps {
   productName: string;
   summary?: ProductStockSummary;
   selectedWarehouseId: string;
+  singleWarehouseMode?: boolean;
   isLoading?: boolean;
   isError?: boolean;
 }
@@ -32,6 +33,7 @@ export default function ProductStockCell({
   productName,
   summary,
   selectedWarehouseId,
+  singleWarehouseMode = false,
   isLoading,
   isError,
 }: ProductStockCellProps) {
@@ -50,7 +52,9 @@ export default function ProductStockCell({
   const displayQty = getDisplayStockForWarehouse(summary, selectedWarehouseId);
   const warehouses = summary?.warehouses || [];
   const variations = summary?.variations || [];
-  const hasDetails = warehouses.length > 0 || variations.length > 1;
+  const hasDetails = singleWarehouseMode
+    ? variations.length > 1
+    : warehouses.length > 0 || variations.length > 1;
   const visibleWarehouses = warehouses.slice(0, 2);
   const extraWarehouses = warehouses.length - visibleWarehouses.length;
 
@@ -90,43 +94,45 @@ export default function ProductStockCell({
                 </Badge>
               </div>
 
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                  <Warehouse className="w-3 h-3" /> By Warehouse
-                </p>
-                {warehouses.length > 0 ? (
-                  <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
-                    {warehouses.map((wh) => (
-                      <div
-                        key={wh.warehouseId}
-                        className="flex items-center justify-between text-xs py-0.5"
-                      >
-                        <span className="text-muted-foreground truncate pr-2">
-                          {wh.warehouseName}
-                        </span>
-                        <span
-                          className={`font-semibold tabular-nums ${
-                            wh.quantity < 0
-                              ? "text-red-600"
-                              : wh.quantity > 0
-                                ? "text-emerald-700 dark:text-emerald-400"
-                                : "text-muted-foreground"
-                          }`}
-                        >
-                          {wh.quantity}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    No warehouse stock records yet.
+              {!singleWarehouseMode && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                    <Warehouse className="w-3 h-3" /> By Warehouse
                   </p>
-                )}
-              </div>
+                  {warehouses.length > 0 ? (
+                    <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
+                      {warehouses.map((wh) => (
+                        <div
+                          key={wh.warehouseId}
+                          className="flex items-center justify-between text-xs py-0.5"
+                        >
+                          <span className="text-muted-foreground truncate pr-2">
+                            {wh.warehouseName}
+                          </span>
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              wh.quantity < 0
+                                ? "text-red-600"
+                                : wh.quantity > 0
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-muted-foreground"
+                            }`}
+                          >
+                            {wh.quantity}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      No warehouse stock records yet.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {variations.length > 1 && (
-                <div className="space-y-1.5 border-t pt-2">
+                <div className={singleWarehouseMode ? "space-y-1.5" : "space-y-1.5 border-t pt-2"}>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     By Variant SKU ({variations.length})
                   </p>
@@ -144,7 +150,7 @@ export default function ProductStockCell({
                             {v.totalQuantity}
                           </span>
                         </div>
-                        {v.warehouses.length > 0 && (
+                        {!singleWarehouseMode && v.warehouses.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {v.warehouses.map((wh) => (
                               <span
@@ -171,7 +177,7 @@ export default function ProductStockCell({
         badgeEl
       )}
 
-      {selectedWarehouseId === "all" && visibleWarehouses.length > 0 && (
+      {!singleWarehouseMode && selectedWarehouseId === "all" && visibleWarehouses.length > 0 && (
         <div className="flex flex-wrap gap-1 max-w-[200px]">
           {visibleWarehouses.map((wh) => (
             <Badge
