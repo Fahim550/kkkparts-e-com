@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { usePosSession } from "../hooks/usePosSession";
-import { useWarehouses } from "../../../warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "../../../warehouse/presentation/hooks/useWarehouses";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,13 +12,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Loader2, Monitor, Play, Square, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -36,13 +29,12 @@ export default function PosDashboard() {
     isCreatingRegister,
   } = usePosSession();
 
-  const { warehouses } = useWarehouses();
+  const { defaultWarehouseId } = useDefaultWarehouse();
   const [openingCash, setOpeningCash] = useState<number>(0);
   const [closingCash, setClosingCash] = useState<number>(0);
   const [selectedRegister, setSelectedRegister] = useState<string>("");
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [newRegisterName, setNewRegisterName] = useState<string>("");
-  const [newRegisterWarehouseId, setNewRegisterWarehouseId] = useState<string>("");
 
   const navigate = useNavigate();
 
@@ -52,13 +44,6 @@ export default function PosDashboard() {
       setSelectedRegister(registers[0].id);
     }
   }, [registers, selectedRegister]);
-
-  // Pre-fill warehouse for new register
-  useEffect(() => {
-    if (warehouses && warehouses.length > 0 && !newRegisterWarehouseId) {
-      setNewRegisterWarehouseId(warehouses[0].id);
-    }
-  }, [warehouses, newRegisterWarehouseId]);
 
   if (isLoadingRegisters || isLoadingShift) {
     return (
@@ -70,11 +55,11 @@ export default function PosDashboard() {
 
   const handleCreateRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRegisterName.trim() || !newRegisterWarehouseId) return;
+    if (!newRegisterName.trim() || !defaultWarehouseId) return;
     try {
       const created = await createRegister({
         name: newRegisterName.trim(),
-        warehouseId: newRegisterWarehouseId,
+        warehouseId: defaultWarehouseId,
       });
       if (created?.id) {
         setSelectedRegister(created.id);
@@ -181,29 +166,11 @@ export default function PosDashboard() {
                           required
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label>Assigned Warehouse / Shop <span className="text-red-500">*</span></Label>
-                        <Select
-                          value={newRegisterWarehouseId}
-                          onValueChange={setNewRegisterWarehouseId}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select warehouse" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {warehouses?.map((wh) => (
-                              <SelectItem key={wh.id} value={wh.id}>
-                                {wh.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
                       <div className="flex justify-end gap-2 pt-2">
                         <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
                           Cancel
                         </Button>
-                        <Button type="submit" disabled={isCreatingRegister || !newRegisterName.trim()}>
+                        <Button type="submit" disabled={isCreatingRegister || !newRegisterName.trim() || !defaultWarehouseId}>
                           {isCreatingRegister && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                           Save Register
                         </Button>

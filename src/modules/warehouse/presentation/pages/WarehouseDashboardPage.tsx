@@ -1,13 +1,6 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { useWarehouses } from "../hooks/useWarehouses";
+import React, { useState, useMemo } from "react";
+import { useDefaultWarehouse } from "../hooks/useWarehouses";
 import { useStock } from "../hooks/useStock";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -27,24 +20,16 @@ import {
   ShoppingCart,
   TrendingDown,
 } from "lucide-react";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 
 export default function WarehouseDashboardPage() {
   const navigate = useNavigate();
-  const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses();
-  const [selectedWarehouse, setSelectedWarehouse] = useState<string>("");
+  const { defaultWarehouse, defaultWarehouseId, isLoading: isLoadingWarehouses } =
+    useDefaultWarehouse();
   const [filterMode, setFilterMode] = useState<"all" | "negative" | "positive">("all");
 
-  const { balances, isLoadingBalances } = useStock(selectedWarehouse);
-
-  // Default to first warehouse once loaded
-  useEffect(() => {
-    if (!selectedWarehouse && warehouses && warehouses.length > 0) {
-      setSelectedWarehouse(warehouses[0].id);
-    }
-  }, [warehouses, selectedWarehouse]);
+  const { balances, isLoadingBalances } = useStock(defaultWarehouseId);
 
   // Compute stock health metrics
   const { inStockCount, negativeBalances, negativeCount, totalDeficitQty } = useMemo(() => {
@@ -86,30 +71,21 @@ export default function WarehouseDashboardPage() {
     <div className="space-y-6 max-w-[1400px] mx-auto pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Warehouse Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Stock Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Monitor real-time inventory balances, track negative stock deficits, and initiate purchase reorders.
+            Monitor real-time inventory balances, bin locations, and negative stock deficits.
           </p>
         </div>
 
-        <div className="w-72">
-          <Label className="text-xs font-semibold text-muted-foreground uppercase">Selected Warehouse</Label>
-          <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-            <SelectTrigger className="h-10 mt-1">
-              <SelectValue placeholder="Select a warehouse..." />
-            </SelectTrigger>
-            <SelectContent>
-              {warehouses?.map((wh) => (
-                <SelectItem key={wh.id} value={wh.id}>
-                  {wh.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {defaultWarehouse && (
+          <Badge variant="secondary" className="w-fit text-xs font-medium px-3 py-1">
+            {defaultWarehouse.name}
+            {defaultWarehouse.code ? ` (${defaultWarehouse.code})` : ""}
+          </Badge>
+        )}
       </div>
 
-      {selectedWarehouse && (
+      {defaultWarehouseId && (
         <>
           {/* Summary Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -319,7 +295,7 @@ export default function WarehouseDashboardPage() {
                                     navigate(
                                       `/admin/purchases/new?variation_id=${balance.variation_id}&qty=${Math.abs(
                                         qty
-                                      )}&warehouse_id=${selectedWarehouse}`
+                                      )}&warehouse_id=${defaultWarehouseId}`
                                     )
                                   }
                                 >
@@ -333,7 +309,7 @@ export default function WarehouseDashboardPage() {
                                   className="h-8 text-xs text-muted-foreground hover:text-foreground gap-1"
                                   onClick={() =>
                                     navigate(
-                                      `/admin/purchases/new?variation_id=${balance.variation_id}&warehouse_id=${selectedWarehouse}`
+                                      `/admin/purchases/new?variation_id=${balance.variation_id}&warehouse_id=${defaultWarehouseId}`
                                     )
                                   }
                                 >

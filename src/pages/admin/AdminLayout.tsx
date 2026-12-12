@@ -242,10 +242,8 @@ const navCategories: NavCategory[] = [
   {
     title: "Inventory",
     items: [
-      { path: "/admin/warehouse/dashboard", label: "Warehouse Dashboard", icon: BarChart3, allowedRoles: ["Admin", "WarehouseManager"] },
-      { path: "/admin/warehouses", label: "Warehouses", icon: Package, allowedRoles: ["Admin", "WarehouseManager"] },
-      { path: "/admin/warehouse-locations", label: "Warehouse Locations", icon: MapPin, allowedRoles: ["Admin", "WarehouseManager"] },
-      { path: "/admin/stock-transfers", label: "Stock Transfers", icon: Activity, allowedRoles: ["Admin", "WarehouseManager"] },
+      { path: "/admin/warehouse/dashboard", label: "Stock Dashboard", icon: BarChart3, allowedRoles: ["Admin", "WarehouseManager"] },
+      { path: "/admin/warehouse-locations", label: "Zones & Locations", icon: MapPin, allowedRoles: ["Admin", "WarehouseManager"] },
       { path: "/admin/stock-ledger", label: "Stock Ledger", icon: Database, allowedRoles: ["Admin", "WarehouseManager"] },
       { path: "/admin/stock-adjustments", label: "Adjustments & Damage", icon: Settings2, allowedRoles: ["Admin", "WarehouseManager"] },
       { path: "/admin/fifo-layers", label: "FIFO Cost Layers", icon: Layers, allowedRoles: ["Admin", "WarehouseManager", "Accountant"] },

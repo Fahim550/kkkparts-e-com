@@ -28,13 +28,13 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, Check, ChevronsUpDown, Loader2, Settings2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useProductTemplates } from "../../../product/presentation/hooks/useProducts";
-import { useWarehouses } from "../../../warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "../../../warehouse/presentation/hooks/useWarehouses";
 import { useInventory } from "../hooks/useInventory";
 
 export default function StockAdjustmentsPage() {
   const { adjustStock, writeOffDamage, isAdjusting, isWritingOff } =
     useInventory();
-  const { warehouses } = useWarehouses();
+  const { defaultWarehouseId } = useDefaultWarehouse();
   const { data: products } = useProductTemplates();
 
   // General Adjustment State
@@ -57,6 +57,13 @@ export default function StockAdjustmentsPage() {
   const [dmgVariationId, setDmgVariationId] = useState("");
   const [dmgQuantity, setDmgQuantity] = useState(1);
   const [dmgReason, setDmgReason] = useState("");
+
+  useEffect(() => {
+    if (defaultWarehouseId) {
+      if (!adjWarehouseId) setAdjWarehouseId(defaultWarehouseId);
+      if (!dmgWarehouseId) setDmgWarehouseId(defaultWarehouseId);
+    }
+  }, [defaultWarehouseId, adjWarehouseId, dmgWarehouseId]);
 
   // Flatten all variations for easy lookup
   const allVariations = useMemo(
@@ -248,26 +255,7 @@ export default function StockAdjustmentsPage() {
               </div>
             </div> */}
 
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="space-y-2">
-                <Label>Warehouse</Label>
-                <Select
-                  value={adjWarehouseId}
-                  onValueChange={setAdjWarehouseId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select warehouse" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {warehouses?.map((w) => (
-                      <SelectItem key={w.id} value={w.id}>
-                        {w.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
+            <div className="grid grid-cols-1 gap-4 pt-2">
               <div className="space-y-2">
                 <Label>Product Variation</Label>
                 <Popover open={adjVariationOpen} onOpenChange={setAdjVariationOpen}>
@@ -388,7 +376,7 @@ export default function StockAdjustmentsPage() {
                 )}
                 {isNegative && avgCost === null && !isFetchingCost && (
                   <p className="text-xs text-muted-foreground">
-                    Select warehouse &amp; product to load average cost.
+                    Select product to load average cost.
                   </p>
                 )}
                 {adjQuantity === 0 && (
@@ -461,26 +449,7 @@ export default function StockAdjustmentsPage() {
               cost layers.
             </p>
 
-            <div className="grid grid-cols-2 gap-4 pt-4">
-              <div className="space-y-2">
-                <Label>Warehouse</Label>
-                <Select
-                  value={dmgWarehouseId}
-                  onValueChange={setDmgWarehouseId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select warehouse" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {warehouses?.map((w) => (
-                      <SelectItem key={w.id} value={w.id}>
-                        {w.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
+            <div className="grid grid-cols-1 gap-4 pt-4">
               <div className="space-y-2">
                 <Label>Product Variation</Label>
                 <Popover open={dmgVariationOpen} onOpenChange={setDmgVariationOpen}>

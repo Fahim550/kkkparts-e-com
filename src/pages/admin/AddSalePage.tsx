@@ -27,7 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AccountingEngine } from "@/modules/accounting/application/services/accounting.engine";
 import { useCustomers } from "@/modules/customer/presentation/hooks/useCustomers";
 import { useUOMs } from "@/modules/product/presentation/hooks/useUOMs";
-import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Loader2, Plus, Settings, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -90,7 +90,7 @@ export default function AddSalePage() {
   const { customers } = useCustomers();
   const { data: products = [] } = useProducts();
   const { data: uoms = [] } = useUOMs();
-  const { warehouses = [] } = useWarehouses();
+  const { defaultWarehouseId } = useDefaultWarehouse();
   const { mutateAsync: createOrder, isPending: isCreating } = useAddOrder();
 
   const [tabs, setTabs] = useState<SaleDraft[]>(() => [createInitialSaleDraft(1)]);
@@ -143,7 +143,7 @@ export default function AddSalePage() {
   };
 
   const handleAddNewTab = () => {
-    const newDraft = createInitialSaleDraft(tabCounter, warehouses[0]?.id || "");
+    const newDraft = createInitialSaleDraft(tabCounter, defaultWarehouseId);
     setTabCounter((prev) => prev + 1);
     setTabs((prev) => [...prev, newDraft]);
     setActiveTabId(newDraft.id);
@@ -152,7 +152,7 @@ export default function AddSalePage() {
   const handleCloseTab = (tabIdToClose: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (tabs.length === 1) {
-      const reset = createInitialSaleDraft(1, warehouses[0]?.id || "");
+      const reset = createInitialSaleDraft(1, defaultWarehouseId);
       setTabs([reset]);
       setActiveTabId(reset.id);
       return;
@@ -170,12 +170,12 @@ export default function AddSalePage() {
   const [previewData, setPreviewData] = useState<InvoiceData | null>(null);
   const [isFetchingData, setIsFetchingData] = useState(false);
 
-  // Default to first active warehouse if available and not set
+  // Default to the single active warehouse if available and not set
   useEffect(() => {
-    if (warehouses && warehouses.length > 0 && !warehouseId && !editId) {
-      setWarehouseId(warehouses[0].id);
+    if (defaultWarehouseId && !warehouseId && !editId) {
+      setWarehouseId(defaultWarehouseId);
     }
-  }, [warehouses, warehouseId, editId]);
+  }, [defaultWarehouseId, warehouseId, editId]);
 
   useEffect(() => {
     if (editId) {
@@ -209,8 +209,8 @@ export default function AddSalePage() {
 
             if (ledgerData?.warehouse_id) {
               setWarehouseId(ledgerData.warehouse_id);
-            } else if (warehouses && warehouses.length > 0) {
-              setWarehouseId(warehouses[0].id);
+            } else if (defaultWarehouseId) {
+              setWarehouseId(defaultWarehouseId);
             }
 
             // Always query the journal entry for the actual amount paid
@@ -909,22 +909,6 @@ export default function AddSalePage() {
               placeholder="Phone number"
               className="bg-background"
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs font-semibold text-muted-foreground uppercase">Warehouse *</Label>
-            <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger className="bg-background">
-                <SelectValue placeholder="Select Warehouse" />
-              </SelectTrigger>
-              <SelectContent>
-                {warehouses.map((wh) => (
-                  <SelectItem key={wh.id} value={wh.id}>
-                    {wh.name} {wh.code ? `(${wh.code})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="space-y-2">

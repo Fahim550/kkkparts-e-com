@@ -43,6 +43,7 @@ import { useCreateUOM, useUOMs } from "../hooks/useUOMs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SupplierCombobox } from "@/components/SupplierCombobox";
 import { useSuppliers } from "@/modules/supplier/presentation/hooks/useSuppliers";
+import { resolveDefaultWarehouse } from "@/modules/warehouse/domain/default-warehouse";
 import { WarehouseRepository } from "@/modules/warehouse/infrastructure/repositories/warehouse.repository";
 import { InventoryEngine } from "@/modules/inventory/application/services/inventory.engine";
 import { PurchaseOrderService } from "@/modules/purchase/application/services/purchase-order.service";
@@ -202,8 +203,9 @@ export default function ProductFormModal({
   }, [warehouseId]);
 
   useEffect(() => {
-    if (!targetWarehouseId && warehouses && warehouses.length > 0) {
-      setTargetWarehouseId(warehouseId || warehouses[0].id);
+    const defaultWh = resolveDefaultWarehouse(warehouses);
+    if (!targetWarehouseId && (warehouseId || defaultWh)) {
+      setTargetWarehouseId(warehouseId || defaultWh?.id || "");
     }
   }, [warehouses, targetWarehouseId, warehouseId]);
 
@@ -360,7 +362,8 @@ export default function ProductFormModal({
       // Handle Opening Stock, Supplier & Purchase Order
       const targetVarId = createdVariation?.id || savedProduct?.product_variations?.[0]?.id;
       if (!product && showOpeningStock && targetVarId && openingQty > 0) {
-        const finalWarehouseId = targetWarehouseId || warehouses?.[0]?.id;
+        const finalWarehouseId =
+          targetWarehouseId || resolveDefaultWarehouse(warehouses)?.id;
         const uomId = payload.base_uom_id || uoms?.[0]?.id;
         const cost = Number(unitCost || 0);
         const qty = Number(openingQty);
@@ -991,26 +994,7 @@ export default function ProductFormModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <Label className="text-xs font-medium">Warehouse</Label>
-                  <select
-                    value={targetWarehouseId}
-                    onChange={(e) => setTargetWarehouseId(e.target.value)}
-                    className="flex h-9 w-full items-center rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background"
-                  >
-                    {warehouses && warehouses.length > 0 ? (
-                      warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="">Default Warehouse</option>
-                    )}
-                  </select>
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs font-medium">
                     Opening Stock Quantity

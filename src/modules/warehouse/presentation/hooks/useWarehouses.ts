@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { WarehouseService } from "../../application/services/warehouse.service";
 import { CreateWarehouseDTO, UpdateWarehouseDTO } from "../../domain/types";
+import { resolveDefaultWarehouse } from "../../domain/default-warehouse";
 import { useToast } from "@/hooks/use-toast";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
@@ -78,5 +80,21 @@ export const useWarehouses = () => {
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
+  };
+};
+
+export const useDefaultWarehouse = () => {
+  const { warehouses, isLoading } = useWarehouses();
+
+  const defaultWarehouse = useMemo(
+    () => resolveDefaultWarehouse(warehouses),
+    [warehouses],
+  );
+
+  return {
+    defaultWarehouse,
+    defaultWarehouseId: defaultWarehouse?.id ?? "",
+    warehouses: warehouses ?? [],
+    isLoading,
   };
 };

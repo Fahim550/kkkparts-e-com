@@ -1,16 +1,10 @@
-import React, { useState } from "react";
-import { useWarehouses } from "../hooks/useWarehouses";
+import React, { useEffect, useState } from "react";
+import { useDefaultWarehouse } from "../hooks/useWarehouses";
 import { useWarehouseLocations } from "../hooks/useWarehouseLocations";
 import { WarehouseZone, WarehouseBin } from "../../domain/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -43,8 +37,8 @@ type BinFormData = z.infer<typeof WarehouseBinSchema>;
 
 export default function WarehouseLocationsPage() {
   const confirm = useConfirm();
-  const { warehouses, isLoading: isLoadingWarehouses } = useWarehouses();
-  const [selectedWarehouse, setSelectedWarehouse] = useState<string>("");
+  const { defaultWarehouse, defaultWarehouseId, isLoading: isLoadingWarehouses } =
+    useDefaultWarehouse();
 
   const {
     zones,
@@ -55,7 +49,7 @@ export default function WarehouseLocationsPage() {
     createBin,
     updateBin,
     deleteBin,
-  } = useWarehouseLocations(selectedWarehouse);
+  } = useWarehouseLocations(defaultWarehouseId);
 
   const [isZoneOpen, setIsZoneOpen] = useState(false);
   const [isBinOpen, setIsBinOpen] = useState(false);
@@ -65,7 +59,16 @@ export default function WarehouseLocationsPage() {
 
   const zoneForm = useForm<ZoneFormData>({
     resolver: zodResolver(WarehouseZoneSchema),
+    defaultValues: {
+      warehouse_id: defaultWarehouseId,
+    },
   });
+
+  useEffect(() => {
+    if (defaultWarehouseId) {
+      zoneForm.setValue("warehouse_id", defaultWarehouseId);
+    }
+  }, [defaultWarehouseId, zoneForm]);
 
   const binForm = useForm<BinFormData>({
     resolver: zodResolver(WarehouseBinSchema),
@@ -73,13 +76,17 @@ export default function WarehouseLocationsPage() {
 
   const onZoneSubmit = async (data: ZoneFormData) => {
     try {
+      const payload = {
+        ...data,
+        warehouse_id: data.warehouse_id || defaultWarehouseId,
+      };
       if (editingZone) {
-        await updateZone({ id: editingZone.id, ...data });
+        await updateZone({ id: editingZone.id, ...payload });
       } else {
-        await createZone(data);
+        await createZone(payload);
       }
       setIsZoneOpen(false);
-      zoneForm.reset();
+      zoneForm.reset({ warehouse_id: defaultWarehouseId, code: "", name: "" });
       setEditingZone(null);
     } catch {
       // Error toast is already displayed by useWarehouseLocations mutation onError handler
@@ -116,38 +123,51 @@ export default function WarehouseLocationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Warehouse Locations
-        </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Zones &amp; Locations
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Organize storage zones, shelves, and bin locations
+            {defaultWarehouse?.name ? ` in ${defaultWarehouse.name}` : ""}.
+          </p>
+        </div>
+        {defaultWarehouse && (
+          <Badge variant="secondary" className="w-fit text-xs font-medium">
+            {defaultWarehouse.name}
+            {defaultWarehouse.code ? ` (${defaultWarehouse.code})` : ""}
+          </Badge>
+        )}
       </div>
 
-      <div className="w-72">
-        <Label>Select Warehouse</Label>
-        <Select value={selectedWarehouse} onValueChange={setSelectedWarehouse}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a warehouse..." />
-          </SelectTrigger>
-          <SelectContent>
-            {warehouses?.map((wh) => (
-              <SelectItem key={wh.id} value={wh.id}>
-                {wh.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {selectedWarehouse && (
+      {!defaultWarehouseId ? (
+        <Card>
+          <CardContent className="py-8 text-center text-muted-foreground">
+            No active warehouse found. Please ensure a default warehouse exists in the database.
+          </CardContent>
+        </Card>
+      ) : (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Zones & Bins</CardTitle>
+            <CardTitle>Zones &amp; Bins</CardTitle>
             <Dialog
               open={isZoneOpen}
               onOpenChange={(open) => {
                 setIsZoneOpen(open);
+                if (open && !editingZone) {
+                  zoneForm.reset({
+                    warehouse_id: defaultWarehouseId,
+                    code: "",
+                    name: "",
+                  });
+                }
                 if (!open) {
-                  zoneForm.reset();
+                  zoneForm.reset({
+                    warehouse_id: defaultWarehouseId,
+                    code: "",
+                    name: "",
+                  });
                   setEditingZone(null);
                 }
               }}
@@ -169,9 +189,7 @@ export default function WarehouseLocationsPage() {
                 >
                   <input
                     type="hidden"
-                    {...zoneForm.register("warehouse_id", {
-                      value: selectedWarehouse,
-                    })}
+                    {...zoneForm.register("warehouse_id")}
                   />
                   <div>
                     <Label>Code</Label>

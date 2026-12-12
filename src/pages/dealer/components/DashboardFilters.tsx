@@ -1,14 +1,14 @@
-import { Filter, Search, Warehouse } from "lucide-react";
+import { Filter, Search } from "lucide-react";
 import React from "react";
 
 interface DashboardFiltersProps {
   searchTerm: string;
   setSearchTerm: (val: string) => void;
-  selectedWarehouse: string;
-  setSelectedWarehouse: (val: string) => void;
+  selectedWarehouse?: string;
+  setSelectedWarehouse?: (val: string) => void;
   selectedCategory: string;
   setSelectedCategory: (val: string) => void;
-  warehouses: any[];
+  warehouses?: any[];
   categoriesData: any[];
   productCount: number;
 }
@@ -16,11 +16,8 @@ interface DashboardFiltersProps {
 export function DashboardFilters({
   searchTerm,
   setSearchTerm,
-  selectedWarehouse,
-  setSelectedWarehouse,
   selectedCategory,
   setSelectedCategory,
-  warehouses,
   categoriesData,
   productCount,
 }: DashboardFiltersProps) {
@@ -38,24 +35,6 @@ export function DashboardFilters({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-        {/* Warehouse Filter */}
-        <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-2 rounded-xl w-full sm:w-auto">
-          <Warehouse className="w-4 h-4 text-primary shrink-0" />
-          <select
-            value={selectedWarehouse}
-            onChange={(e) => setSelectedWarehouse(e.target.value)}
-            className="bg-transparent text-sm font-body font-bold text-gray-800 focus:outline-none cursor-pointer w-full"
-          >
-            <option value="all">All Warehouses</option>
-            {Array.isArray(warehouses) &&
-              warehouses.map((wh: any) => (
-                <option key={wh.id} value={wh.id}>
-                  {wh.name} {wh.code ? `(${wh.code})` : ""}
-                </option>
-              ))}
-          </select>
-        </div>
-
         {/* Category Filter */}
         <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-2 rounded-xl w-full sm:w-auto">
           <Filter className="w-4 h-4 text-gray-400 shrink-0" />

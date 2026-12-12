@@ -89,7 +89,7 @@ export default function ProductsPage() {
   const [editingProduct, setEditingProduct] = useState<ProductTemplateWithDetails | null>(null);
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [archiveTab, setArchiveTab] = useState<ArchiveFilterTab>("active");
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>("all");
+  const selectedWarehouseId = "all";
   const [stockFilter, setStockFilter] = useState<StockFilterMode>("all");
   const [deleteTarget, setDeleteTarget] = useState<ProductTemplateWithDetails | null>(null);
   const [archivePrompt, setArchivePrompt] = useState<ArchivePromptState | null>(null);
@@ -126,13 +126,6 @@ export default function ProductsPage() {
     () => buildProductStockMap(products, stockBalances, warehouses),
     [products, stockBalances, warehouses],
   );
-
-  const selectedWarehouseName = useMemo(() => {
-    if (selectedWarehouseId === "all") return null;
-    return (
-      warehouses.find((w) => w.id === selectedWarehouseId)?.name || "Warehouse"
-    );
-  }, [warehouses, selectedWarehouseId]);
 
   const tabProducts = useMemo(
     () => filterByArchiveStatus(products, archiveTab),
@@ -265,23 +258,6 @@ export default function ProductsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            value={selectedWarehouseId}
-            onValueChange={setSelectedWarehouseId}
-          >
-            <SelectTrigger className="w-44 h-9 text-xs">
-              <SelectValue placeholder="All Warehouses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Warehouses</SelectItem>
-              {warehouses.map((wh) => (
-                <SelectItem key={wh.id} value={wh.id}>
-                  {wh.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
             value={stockFilter}
             onValueChange={(v) => setStockFilter(v as StockFilterMode)}
           >
@@ -338,11 +314,7 @@ export default function ProductsPage() {
               <TableHead>Brand</TableHead>
               <TableHead>Price (OMR)</TableHead>
               <TableHead>Variants</TableHead>
-              <TableHead>
-                {selectedWarehouseName
-                  ? `Stock (${selectedWarehouseName})`
-                  : "Stock Qty"}
-              </TableHead>
+              <TableHead>Stock Qty</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>

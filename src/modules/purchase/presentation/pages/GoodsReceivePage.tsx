@@ -29,7 +29,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useSuppliers } from "../../../supplier/presentation/hooks/useSuppliers";
-import { useWarehouses } from "../../../warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "../../../warehouse/presentation/hooks/useWarehouses";
 import { ReceiptItemPayload } from "../../application/services/receipt.service";
 import { useGoodsReceive, usePostReceiptToJournal, useReceiptsJournalMap } from "../hooks/useGoodsReceive";
 import { usePurchaseOrders } from "../hooks/usePurchaseOrders";
@@ -78,7 +78,7 @@ export default function GoodsReceivePage() {
     }
   };
 
-  const { warehouses } = useWarehouses();
+  const { defaultWarehouseId } = useDefaultWarehouse();
   const { suppliers } = useSuppliers();
   const { orders } = usePurchaseOrders();
 
@@ -97,6 +97,12 @@ export default function GoodsReceivePage() {
   const [receiptDate, setReceiptDate] = useState(
     new Date().toISOString().split("T")[0],
   );
+
+  useEffect(() => {
+    if (defaultWarehouseId && !warehouseId) {
+      setWarehouseId(defaultWarehouseId);
+    }
+  }, [defaultWarehouseId, warehouseId]);
 
   const [items, setItems] = useState<ReceiptItemPayload[]>([]);
 
@@ -251,21 +257,6 @@ export default function GoodsReceivePage() {
                           </SelectItem>
                         ))
                       )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Destination Warehouse</Label>
-                  <Select value={warehouseId} onValueChange={setWarehouseId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select warehouse" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {warehouses?.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
                     </SelectContent>
                   </Select>
                 </div>

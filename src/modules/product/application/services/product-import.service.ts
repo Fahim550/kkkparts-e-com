@@ -300,9 +300,11 @@ export class ProductImportService {
     if (!targetWarehouseId) {
       const { data: dbWarehouses } = await supabase
         .from("warehouses")
-        .select("id")
-        .limit(1);
-      targetWarehouseId = dbWarehouses?.[0]?.id;
+        .select("id, name, code, is_active, created_at");
+      const { resolveDefaultWarehouse } = await import(
+        "@/modules/warehouse/domain/default-warehouse"
+      );
+      targetWarehouseId = resolveDefaultWarehouse(dbWarehouses)?.id;
     }
 
     const { data: priceLists } = await supabase

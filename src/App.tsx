@@ -65,15 +65,9 @@ const UOMsPage = lazy(
 const AttributesPage = lazy(
   () => import("./modules/product/presentation/pages/AttributesPage.tsx"),
 );
-const WarehousesPage = lazy(
-  () => import("./modules/warehouse/presentation/pages/WarehousesPage.tsx"),
-);
 const WarehouseLocationsPage = lazy(
   () =>
     import("./modules/warehouse/presentation/pages/WarehouseLocationsPage.tsx"),
-);
-const StockTransfersPage = lazy(
-  () => import("./modules/warehouse/presentation/pages/StockTransfersPage.tsx"),
 );
 const WarehouseDashboardPage = lazy(
   () =>
@@ -338,11 +332,7 @@ const App = () => (
                       />
                       <Route
                         path="warehouses"
-                        element={
-                          <RequireRole allowedRoles={["Admin", "WarehouseManager"]}>
-                            <WarehousesPage />
-                          </RequireRole>
-                        }
+                        element={<Navigate to="/admin/warehouse/dashboard" replace />}
                       />
                       <Route
                         path="warehouse-locations"
@@ -354,11 +344,7 @@ const App = () => (
                       />
                       <Route
                         path="stock-transfers"
-                        element={
-                          <RequireRole allowedRoles={["Admin", "WarehouseManager"]}>
-                            <StockTransfersPage />
-                          </RequireRole>
-                        }
+                        element={<Navigate to="/admin/warehouse-locations" replace />}
                       />
                       <Route
                         path="suppliers"

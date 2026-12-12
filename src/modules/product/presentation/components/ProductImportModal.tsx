@@ -47,7 +47,7 @@ import {
   ImportProgress,
   ImportResult,
 } from "../../domain/import-types";
-import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 
 interface ProductImportModalProps {
   isOpen: boolean;
@@ -63,7 +63,7 @@ export default function ProductImportModal({
   onImportSuccess,
 }: ProductImportModalProps) {
   const queryClient = useQueryClient();
-  const { warehouses = [] } = useWarehouses();
+  const { defaultWarehouseId } = useDefaultWarehouse();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>("upload");
@@ -87,10 +87,10 @@ export default function ProductImportModal({
 
   // Set default warehouse when warehouses load
   React.useEffect(() => {
-    if (warehouses && warehouses.length > 0 && !targetWarehouseId) {
-      setTargetWarehouseId(warehouses[0].id);
+    if (defaultWarehouseId && !targetWarehouseId) {
+      setTargetWarehouseId(defaultWarehouseId);
     }
-  }, [warehouses, targetWarehouseId]);
+  }, [defaultWarehouseId, targetWarehouseId]);
 
   const resetState = () => {
     setStep("upload");
@@ -419,27 +419,6 @@ export default function ProductImportModal({
             {/* Import Settings Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4 p-3 border rounded-lg bg-muted/20 text-xs shrink-0">
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="warehouse-select" className="text-xs font-medium">
-                    Target Warehouse for Stock:
-                  </Label>
-                  <Select
-                    value={targetWarehouseId}
-                    onValueChange={setTargetWarehouseId}
-                  >
-                    <SelectTrigger className="h-8 w-48 text-xs">
-                      <SelectValue placeholder="Select Warehouse" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {warehouses.map((w) => (
-                        <SelectItem key={w.id} value={w.id} className="text-xs">
-                          {w.name} ({w.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="update-existing"

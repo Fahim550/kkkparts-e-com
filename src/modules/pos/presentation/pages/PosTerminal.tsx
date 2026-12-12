@@ -46,7 +46,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCustomers } from "../../../customer/presentation/hooks/useCustomers";
 import { useCategories } from "@/hooks/useCategories";
-import { useWarehouses } from "@/modules/warehouse/presentation/hooks/useWarehouses";
+import { useDefaultWarehouse } from "@/modules/warehouse/presentation/hooks/useWarehouses";
 import { useProductTemplates } from "../../../product/presentation/hooks/useProducts";
 import PosPaymentModal, { PosPaymentEntry } from "../components/PosPaymentModal";
 import { usePosCart } from "../hooks/usePosCart";
@@ -81,11 +81,12 @@ export default function PosTerminal() {
 
 
 
-  const { warehouses } = useWarehouses();
+  const { defaultWarehouse, defaultWarehouseId, warehouses } = useDefaultWarehouse();
   const selectedCustomer = customers?.find((c) => c.id === selectedCustomerId);
   const register = registers?.find((r) => r.id === currentShift?.register_id);
-  const warehouseId = register?.warehouse_id || "";
-  const warehouse = warehouses?.find((w) => w.id === warehouseId);
+  const warehouseId = register?.warehouse_id || defaultWarehouseId;
+  const warehouse =
+    warehouses?.find((w) => w.id === warehouseId) || defaultWarehouse;
 
   // ── 1. Fetch Real-time Stock Balances for the active warehouse ───────────
   const { data: warehouseStock = [] } = useQuery({
