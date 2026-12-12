@@ -6,6 +6,7 @@ import { useActiveCategories } from "@/hooks/useCategories";
 import { getProductCreatedAtMs } from "@/lib/product-filters";
 import { resolveProductImages } from "@/lib/product-images";
 import { useLanguage } from "@/context/LanguageContext";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -278,14 +279,18 @@ const ShopPage = () => {
                     <button className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"><Menu className="w-4 h-4"/></button>
                     <button className="p-1.5 rounded-md text-[#5D3A5D] bg-[#5D3A5D]/10"><LayoutGrid className="w-4 h-4"/></button>
                   </div>
-                  <div className="relative">
-                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="appearance-none bg-white border border-gray-200 text-gray-700 text-sm font-medium py-2.5 pl-10 pr-10 rounded-lg focus:outline-none focus:ring-1 focus:ring-gray-300 cursor-pointer">
-                      <option value="newest">Newest First</option>
-                      <option value="price_asc">Price: Low to High</option>
-                      <option value="price_desc">Price: High to Low</option>
-                    </select>
-                    <svg className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" /></svg>
-                    <svg className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+                  <div className="w-44">
+                    <SearchableSelect
+                      options={[
+                        { value: "newest", label: "Newest First" },
+                        { value: "price_asc", label: "Price: Low to High" },
+                        { value: "price_desc", label: "Price: High to Low" },
+                      ]}
+                      value={sortBy}
+                      onValueChange={setSortBy}
+                      searchPlaceholder="Search sort..."
+                      className="bg-white border-gray-200 text-gray-700 text-sm font-medium rounded-lg"
+                    />
                   </div>
                   <button
                     onClick={() => setShowFilters(!showFilters)}

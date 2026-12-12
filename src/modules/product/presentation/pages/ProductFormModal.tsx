@@ -43,6 +43,7 @@ import { useCreateUOM, useUOMs } from "../hooks/useUOMs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocationCombobox } from "@/components/LocationCombobox";
 import { SupplierCombobox } from "@/components/SupplierCombobox";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useSuppliers } from "@/modules/supplier/presentation/hooks/useSuppliers";
 import { resolveDefaultWarehouse } from "@/modules/warehouse/domain/default-warehouse";
 import {
@@ -846,16 +847,22 @@ export default function ProductFormModal({
                 Category <span className="text-red-500 font-bold ml-0.5">*</span>
               </Label>
               <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <select
-                    {...register("category_id")}
-                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                  >
-                    <option value="">Select Category</option>
-                    {categories?.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
+                <div className="flex-1 min-w-0">
+                  <SearchableSelect
+                    options={(categories || []).map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                    }))}
+                    value={watch("category_id") || ""}
+                    onValueChange={(val) =>
+                      setValue("category_id", val, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    placeholder="Select Category"
+                    searchPlaceholder="Search category..."
+                  />
                   {errors.category_id && (
                     <p className="text-xs text-red-500 mt-1">{errors.category_id.message}</p>
                   )}
@@ -871,16 +878,24 @@ export default function ProductFormModal({
             <div>
               <Label>Brand</Label>
               <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <select
-                    {...register("brand_id")}
-                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                  >
-                    <option value="">Select Brand (Optional)</option>
-                    {brands?.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
+                <div className="flex-1 min-w-0">
+                  <SearchableSelect
+                    options={(brands || []).map((b) => ({
+                      value: b.id,
+                      label: b.name,
+                    }))}
+                    value={watch("brand_id") || ""}
+                    onValueChange={(val) =>
+                      setValue("brand_id", val || null, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    placeholder="Select Brand (Optional)"
+                    searchPlaceholder="Search brand..."
+                    allowClear
+                    clearValue=""
+                  />
                   {errors.brand_id && (
                     <p className="text-xs text-red-500 mt-1">{errors.brand_id.message}</p>
                   )}
@@ -904,16 +919,22 @@ export default function ProductFormModal({
                 Base Unit of Measure <span className="text-red-500 font-bold ml-0.5">*</span>
               </Label>
               <div className="flex items-start gap-2">
-                <div className="flex-1">
-                  <select
-                    {...register("base_uom_id")}
-                    className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                  >
-                    <option value="">Select UOM</option>
-                    {uoms?.map((u) => (
-                      <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>
-                    ))}
-                  </select>
+                <div className="flex-1 min-w-0">
+                  <SearchableSelect
+                    options={(uoms || []).map((u) => ({
+                      value: u.id,
+                      label: `${u.name} (${u.abbreviation})`,
+                    }))}
+                    value={watch("base_uom_id") || ""}
+                    onValueChange={(val) =>
+                      setValue("base_uom_id", val, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    placeholder="Select UOM"
+                    searchPlaceholder="Search UOM..."
+                  />
                   {errors.base_uom_id && (
                     <p className="text-xs text-red-500 mt-1">{errors.base_uom_id.message}</p>
                   )}

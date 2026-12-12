@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Dialog,
   DialogContent,
@@ -180,18 +181,17 @@ export default function PosDashboard() {
                 </Dialog>
               </div>
 
-              <select
-                className="w-full border rounded-md p-2 bg-white text-sm"
+              <SearchableSelect
+                options={(registers || []).map((r) => ({
+                  value: r.id,
+                  label: r.name,
+                }))}
                 value={selectedRegister}
-                onChange={(e) => setSelectedRegister(e.target.value)}
-              >
-                <option value="">-- Select Register --</option>
-                {registers?.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setSelectedRegister}
+                placeholder="-- Select Register --"
+                searchPlaceholder="Search register..."
+                className="bg-white text-sm"
+              />
               {(!registers || registers.length === 0) && (
                 <p className="text-xs text-amber-600 mt-1">
                   No registers found. Click &quot;Create Register&quot; above to add one.

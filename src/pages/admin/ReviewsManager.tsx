@@ -11,6 +11,7 @@ import { Plus, Pencil, Trash2, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { toast } from "sonner";
@@ -336,23 +337,26 @@ const ReviewsManager = () => {
                   <label className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-1 block">
                     Select Product
                   </label>
-                  <select
+                  <SearchableSelect
+                    options={[
+                      { value: "", label: "— Select a product —" },
+                      ...products.map((p) => ({
+                        value: p.id,
+                        label: p.name,
+                      })),
+                    ]}
                     value={form.product_id || ""}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setForm((p) => ({
                         ...p,
-                        product_id: e.target.value || null,
+                        product_id: val || null,
                       }))
                     }
-                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="">— Select a product —</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="— Select a product —"
+                    searchPlaceholder="Search product..."
+                    allowClear
+                    clearValue=""
+                  />
                 </div>
               )}
               <div className="flex items-center gap-3">

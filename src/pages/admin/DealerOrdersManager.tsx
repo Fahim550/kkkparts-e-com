@@ -5,6 +5,7 @@ import {
 } from "@/components/admin/InvoicePrint";
 import DirhamIcon from "@/components/DirhamIcon";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   useDeleteOrder,
   useOrders,
@@ -148,18 +149,22 @@ const DealerOrdersManager = () => {
         {availableSalesmen.length > 0 && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-muted-foreground">Sales Rep:</span>
-            <select
-              value={salesmanFilter}
-              onChange={(e) => setSalesmanFilter(e.target.value)}
-              className="px-3 py-1.5 border border-border bg-background rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-primary"
-            >
-              <option value="all">All Sales Reps</option>
-              {availableSalesmen.map((rep) => (
-                <option key={rep} value={rep}>
-                  👤 {rep}
-                </option>
-              ))}
-            </select>
+            <div className="w-48">
+              <SearchableSelect
+                options={[
+                  { value: "all", label: "All Sales Reps" },
+                  ...availableSalesmen.map((rep) => ({
+                    value: rep,
+                    label: rep,
+                  })),
+                ]}
+                value={salesmanFilter}
+                onValueChange={setSalesmanFilter}
+                placeholder="All Sales Reps"
+                searchPlaceholder="Search sales rep..."
+                className="h-8 text-xs font-medium"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -242,19 +247,18 @@ const DealerOrdersManager = () => {
                   >
                     <Truck className="h-3.5 w-3.5" /> Courier Slip
                   </Button>
-                  <select
-                    value={order.status}
-                    onChange={(e) =>
-                      handleStatusChange(order.id, e.target.value)
-                    }
-                    className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                  >
-                    {statuses.map((s) => (
-                      <option key={s} value={s}>
-                        {s.charAt(0).toUpperCase() + s.slice(1)}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-36">
+                    <SearchableSelect
+                      options={statuses.map((s) => ({
+                        value: s,
+                        label: s.charAt(0).toUpperCase() + s.slice(1),
+                      }))}
+                      value={order.status}
+                      onValueChange={(val) => handleStatusChange(order.id, val)}
+                      searchPlaceholder="Search status..."
+                      className="h-9 text-sm"
+                    />
+                  </div>
                   <Button
                     variant="destructive"
                     size="sm"

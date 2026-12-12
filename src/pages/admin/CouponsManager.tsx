@@ -10,6 +10,7 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 
 const CouponsManager = () => {
@@ -202,14 +203,15 @@ const CouponsManager = () => {
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
                     Type
                   </label>
-                  <select
+                  <SearchableSelect
+                    options={[
+                      { value: "percentage", label: "Percentage" },
+                      { value: "fixed", label: "Fixed Amount" },
+                    ]}
                     value={form.type}
-                    onChange={(e) => setForm({ ...form, type: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                  >
-                    <option value="percentage">Percentage</option>
-                    <option value="fixed">Fixed Amount</option>
-                  </select>
+                    onValueChange={(val) => setForm({ ...form, type: val })}
+                    searchPlaceholder="Search coupon type..."
+                  />
                 </div>
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">

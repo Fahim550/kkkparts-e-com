@@ -1,4 +1,5 @@
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -736,21 +737,23 @@ export const AdminOrdersQuickView = ({
 
               {availableSalesmen.length > 0 && !isSalesmanPortal && (
                 <div className="relative sm:w-44 shrink-0">
-                  <select
+                  <SearchableSelect
+                    options={[
+                      { value: "all", label: "All Sales Reps" },
+                      ...availableSalesmen.map((name) => ({
+                        value: name,
+                        label: name,
+                      })),
+                    ]}
                     value={selectedSalesman}
-                    onChange={(e) => {
-                      setSelectedSalesman(e.target.value);
+                    onValueChange={(val) => {
+                      setSelectedSalesman(val);
                       setCurrentPage(1);
                     }}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition font-medium"
-                  >
-                    <option value="all">👤 All Sales Reps</option>
-                    {availableSalesmen.map((name) => (
-                      <option key={name} value={name}>
-                        👤 {name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="All Sales Reps"
+                    searchPlaceholder="Search sales rep..."
+                    className="h-9 text-xs bg-slate-50 border-gray-200 rounded-lg font-medium"
+                  />
                 </div>
               )}
             </div>
@@ -1025,18 +1028,23 @@ export const AdminOrdersQuickView = ({
           {/* Page size dropdown */}
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
             <span>Show:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setCurrentPage(1);
-              }}
-              className="bg-white border border-gray-200 rounded px-1.5 py-0.5 text-xs text-gray-700 outline-none focus:border-blue-400 font-medium"
-            >
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-            </select>
+            <div className="w-16">
+              <SearchableSelect
+                options={[
+                  { value: "10", label: "10" },
+                  { value: "20", label: "20" },
+                  { value: "50", label: "50" },
+                ]}
+                value={String(pageSize)}
+                onValueChange={(val) => {
+                  setPageSize(Number(val));
+                  setCurrentPage(1);
+                }}
+                searchPlaceholder="Size..."
+                className="h-7 px-2 text-xs text-gray-700 font-medium"
+                contentClassName="min-w-[100px]"
+              />
+            </div>
           </div>
 
           {totalPages > 1 && (

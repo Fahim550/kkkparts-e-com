@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BookOpen, Calendar, ChevronDown, ChevronRight, FileText, Loader2, Plus, Search, Trash2, X } from "lucide-react";
@@ -105,18 +106,25 @@ export default function JournalEntriesPage() {
                       <Button variant="ghost" size="icon" className="text-red-500 mr-1 h-9 w-9" onClick={() => handleRemoveLine(idx)} disabled={lines.length <= 2}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
-                      <select 
-                        className="w-full border rounded p-2 text-sm bg-background"
-                        value={line.account_id}
-                        onChange={e => {
-                          const n = [...lines]; n[idx].account_id = e.target.value; setLines(n);
-                        }}
-                      >
-                        <option value="">Select Account...</option>
-                        {accounts?.filter(a => !a.is_group).map(a => (
-                          <option key={a.id} value={a.id}>{a.account_number} - {a.name}</option>
-                        ))}
-                      </select>
+                      <div className="flex-1 min-w-0">
+                        <SearchableSelect
+                          options={(accounts || [])
+                            .filter((a) => !a.is_group)
+                            .map((a) => ({
+                              value: a.id,
+                              label: `${a.account_number} - ${a.name}`,
+                            }))}
+                          value={line.account_id}
+                          onValueChange={(val) => {
+                            const n = [...lines];
+                            n[idx].account_id = val;
+                            setLines(n);
+                          }}
+                          placeholder="Select Account..."
+                          searchPlaceholder="Search account code or name..."
+                          className="h-9"
+                        />
+                      </div>
                     </div>
                     <div className="col-span-3">
                       <Input className="h-9" value={line.narration} onChange={e => {

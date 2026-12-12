@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -609,25 +610,29 @@ export default function PosTerminal() {
 
             <div className="flex items-center gap-2">
               <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-              <select
-                className="flex-1 border rounded-md bg-white text-xs px-2 py-1 font-medium text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={selectedCustomerId}
-                onChange={(e) => {
-                  setSelectedCustomerId(e.target.value);
-                  if (e.target.value && e.target.value !== "dealer") {
-                    setWalkInName("");
-                    setWalkInPhone("");
-                  }
-                }}
-              >
-                <option value="">Walk-in Customer (Retail)</option>
-                <option value="dealer">Walk-in Dealer (Wholesale)</option>
-                {customers?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.customer_group})
-                  </option>
-                ))}
-              </select>
+              <div className="flex-1 min-w-0">
+                <SearchableSelect
+                  options={[
+                    { value: "", label: "Walk-in Customer (Retail)" },
+                    { value: "dealer", label: "Walk-in Dealer (Wholesale)" },
+                    ...(customers || []).map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.customer_group})`,
+                    })),
+                  ]}
+                  value={selectedCustomerId}
+                  onValueChange={(val) => {
+                    setSelectedCustomerId(val);
+                    if (val && val !== "dealer") {
+                      setWalkInName("");
+                      setWalkInPhone("");
+                    }
+                  }}
+                  placeholder="Walk-in Customer (Retail)"
+                  searchPlaceholder="Search customer or dealer..."
+                  className="h-8 text-xs font-medium text-gray-800 bg-white"
+                />
+              </div>
             </div>
 
             {(selectedCustomerId === "" || selectedCustomerId === "dealer") && (

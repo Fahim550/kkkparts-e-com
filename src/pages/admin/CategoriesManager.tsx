@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import {
   useAddCategory,
@@ -396,22 +397,20 @@ const CategoriesManager = () => {
                 <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
                   Parent Category
                 </label>
-                <select
+                <SearchableSelect
+                  options={[
+                    { value: "", label: "None (Top Level)" },
+                    ...categories
+                      .filter((c) => c.id !== editing?.id)
+                      .map((c) => ({ value: c.id, label: c.name })),
+                  ]}
                   value={form.parent_id}
-                  onChange={(e) =>
-                    setForm({ ...form, parent_id: e.target.value })
-                  }
-                  className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <option value="">None (Top Level)</option>
-                  {categories
-                    .filter((c) => c.id !== editing?.id)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
+                  onValueChange={(val) => setForm({ ...form, parent_id: val })}
+                  placeholder="None (Top Level)"
+                  searchPlaceholder="Search parent category..."
+                  allowClear
+                  clearValue=""
+                />
               </div>
               <div>
                 <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">

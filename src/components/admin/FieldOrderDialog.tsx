@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { CustomerCombobox } from "@/components/CustomerCombobox";
 import { ProductCombobox } from "@/components/ProductCombobox";
 import { useCustomers, useCustomerDues } from "@/modules/customer/presentation/hooks/useCustomers";
@@ -552,16 +553,18 @@ export const FieldOrderDialog = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-100">
               <div className="space-y-1">
                 <Label className="text-xs font-semibold text-gray-700">Payment Term</Label>
-                <select
+                <SearchableSelect
+                  options={[
+                    { value: "Credit", label: "Credit (Add to Shop Account Due)" },
+                    { value: "Cash", label: "Cash Collected in Hand" },
+                    { value: "Cheque", label: "Cheque Payment" },
+                    { value: "Bank", label: "Bank Transfer" },
+                  ]}
                   value={paymentType}
-                  onChange={(e) => setPaymentType(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:bg-white focus:border-blue-500"
-                >
-                  <option value="Credit">Credit (Add to Shop Account Due)</option>
-                  <option value="Cash">Cash Collected in Hand</option>
-                  <option value="Cheque">Cheque Payment</option>
-                  <option value="Bank">Bank Transfer</option>
-                </select>
+                  onValueChange={setPaymentType}
+                  searchPlaceholder="Search payment term..."
+                  className="h-8 text-xs bg-slate-50 border-gray-200 rounded-lg"
+                />
               </div>
 
               <div className="space-y-1">

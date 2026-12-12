@@ -13,6 +13,7 @@ import {
 import { FieldOrderDialog } from "@/components/admin/FieldOrderDialog";
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Input } from "@/components/ui/input";
 import {
   ShoppingCart,
@@ -452,17 +453,18 @@ export const SalesmanOrdersView: React.FC = () => {
                     </Button>
 
                     {/* Quick status dropdown */}
-                    <select
-                      value={order.status}
-                      onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                      className="h-8 px-2 border border-slate-200 rounded-md text-xs font-semibold bg-white text-slate-700 focus:outline-none focus:border-blue-500"
-                    >
-                      {statuses.map((s) => (
-                        <option key={s} value={s}>
-                          {s.charAt(0).toUpperCase() + s.slice(1)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-36">
+                      <SearchableSelect
+                        options={statuses.map((s) => ({
+                          value: s,
+                          label: s.charAt(0).toUpperCase() + s.slice(1),
+                        }))}
+                        value={order.status}
+                        onValueChange={(val) => handleStatusChange(order.id, val)}
+                        searchPlaceholder="Search status..."
+                        className="h-8 text-xs font-semibold bg-white text-slate-700"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -171,17 +172,18 @@ export default function JobApplicationsManager() {
                       </Button>
                     </a>
                   )}
-                  <select
-                    value={app.status}
-                    onChange={(e) => updateStatus(app.id, e.target.value)}
-                    className="px-4 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                  >
-                    {statuses.map((s) => (
-                      <option key={s} value={s}>
-                        {s.charAt(0).toUpperCase() + s.slice(1)}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-36">
+                    <SearchableSelect
+                      options={statuses.map((s) => ({
+                        value: s,
+                        label: s.charAt(0).toUpperCase() + s.slice(1),
+                      }))}
+                      value={app.status}
+                      onValueChange={(val) => updateStatus(app.id, val)}
+                      searchPlaceholder="Search status..."
+                      className="h-9 text-sm"
+                    />
+                  </div>
                   <Button
                     variant="destructive"
                     size="sm"

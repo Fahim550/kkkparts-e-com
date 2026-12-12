@@ -6,6 +6,7 @@ import {
   type DbBanner,
 } from "@/hooks/useDatabase";
 import { deleteProductImage, uploadProductImage } from "@/lib/image-upload";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Eye,
   EyeOff,
@@ -341,17 +342,16 @@ const BannersManager = () => {
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
                     Position
                   </label>
-                  <select
+                  <SearchableSelect
+                    options={[
+                      { value: "hero", label: "Hero" },
+                      { value: "promo", label: "Promo" },
+                      { value: "category", label: "Category" },
+                    ]}
                     value={form.position}
-                    onChange={(e) =>
-                      setForm({ ...form, position: e.target.value })
-                    }
-                    className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                  >
-                    <option value="hero">Hero</option>
-                    <option value="promo">Promo</option>
-                    <option value="category">Category</option>
-                  </select>
+                    onValueChange={(val) => setForm({ ...form, position: val })}
+                    searchPlaceholder="Search position..."
+                  />
                 </div>
               </div>
               <label className="flex items-center gap-2 font-body text-sm cursor-pointer text-foreground">

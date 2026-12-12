@@ -5,6 +5,7 @@ import {
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
 import DirhamIcon from "@/components/DirhamIcon";
 import { Button } from "@/components/ui/button";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useOrders, useUpdateOrderStatus } from "@/hooks/useDatabase";
 import {
   ArrowLeft,
@@ -269,17 +270,15 @@ const OrderDetailsPage = () => {
             <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">
               Update Status
             </h3>
-            <select
+            <SearchableSelect
+              options={statuses.map((s) => ({
+                value: s,
+                label: s.charAt(0).toUpperCase() + s.slice(1),
+              }))}
               value={order.status}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-            >
-              {statuses.map((s) => (
-                <option key={s} value={s}>
-                  {s.charAt(0).toUpperCase() + s.slice(1)}
-                </option>
-              ))}
-            </select>
+              onValueChange={handleStatusChange}
+              searchPlaceholder="Search status..."
+            />
           </div>
 
           {/* Customer Info */}

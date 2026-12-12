@@ -1,5 +1,6 @@
 import DirhamIcon from "@/components/DirhamIcon";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { useActiveCategories } from "@/hooks/useCategories";
 import {
@@ -583,33 +584,31 @@ const ProductsManager = () => {
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
                       Category
                     </label>
-                    <select
-                      value={form.category}
-                      onChange={(e) =>
-                        setForm({ ...form, category: e.target.value })
+                    <SearchableSelect
+                      options={
+                        categoryList.length > 0
+                          ? categoryList.map((c) => ({
+                              value: c.slug,
+                              label: c.name,
+                            }))
+                          : [
+                              "running",
+                              "basketball",
+                              "football",
+                              "training",
+                              "lifestyle",
+                              "trail",
+                              "women",
+                            ].map((c) => ({
+                              value: c,
+                              label: c.charAt(0).toUpperCase() + c.slice(1),
+                            }))
                       }
-                      className="w-full h-10 px-3 border border-input bg-background rounded-md font-body text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {categoryList.length > 0
-                        ? categoryList.map((c) => (
-                            <option key={c.id} value={c.slug}>
-                              {c.name}
-                            </option>
-                          ))
-                        : [
-                            "running",
-                            "basketball",
-                            "football",
-                            "training",
-                            "lifestyle",
-                            "trail",
-                            "women",
-                          ].map((c) => (
-                            <option key={c} value={c}>
-                              {c.charAt(0).toUpperCase() + c.slice(1)}
-                            </option>
-                          ))}
-                    </select>
+                      value={form.category}
+                      onValueChange={(val) => setForm({ ...form, category: val })}
+                      placeholder="Select category..."
+                      searchPlaceholder="Search category..."
+                    />
                   </div>
                   <div>
                     <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">

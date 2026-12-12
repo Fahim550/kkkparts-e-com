@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddOrder, useProducts } from "@/hooks/useDatabase";
 import { PackagePlus, Plus, Trash2 } from "lucide-react";
@@ -234,20 +235,18 @@ const AddOrderDialog = () => {
                   </div>
                   <div>
                     <Label className="font-body text-xs">Product *</Label>
-                    <select
-                      value={item.productName}
-                      onChange={(e) => selectProduct(index, e.target.value)}
-                      className="w-full px-3 py-2 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary"
-                    >
-                      <option value="">Select a product...</option>
-                      {products
+                    <SearchableSelect
+                      options={products
                         .filter((p) => p.is_active)
-                        .map((p) => (
-                          <option key={p.id} value={p.name}>
-                            {p.name} - OMR {Number(p.price || 0).toFixed(3)}
-                          </option>
-                        ))}
-                    </select>
+                        .map((p) => ({
+                          value: p.name,
+                          label: `${p.name} - OMR ${Number(p.price || 0).toFixed(3)}`,
+                        }))}
+                      value={item.productName}
+                      onValueChange={(val) => selectProduct(index, val)}
+                      placeholder="Select a product..."
+                      searchPlaceholder="Search product..."
+                    />
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     <div>

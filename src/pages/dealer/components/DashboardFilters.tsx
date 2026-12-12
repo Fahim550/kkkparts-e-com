@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Filter, Search } from "lucide-react";
 import React from "react";
 
@@ -36,20 +37,22 @@ export function DashboardFilters({
 
       <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
         {/* Category Filter */}
-        <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 px-3 py-2 rounded-xl w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-gray-400 shrink-0" />
-          <select
+        <div className="w-full sm:w-56">
+          <SearchableSelect
+            options={[
+              { value: "all", label: "All Categories" },
+              ...categoriesData.map((cat: any) => ({
+                value: cat.name,
+                label: cat.name,
+              })),
+            ]}
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-transparent text-sm font-body font-semibold text-gray-700 focus:outline-none cursor-pointer w-full"
-          >
-            <option value="all">All Categories</option>
-            {categoriesData.map((cat: any) => (
-              <option key={cat.id || cat.name} value={cat.name}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setSelectedCategory}
+            placeholder="All Categories"
+            searchPlaceholder="Search category..."
+            prefixIcon={<Filter className="w-4 h-4 text-gray-400 shrink-0" />}
+            className="bg-gray-50 border-gray-200 rounded-xl text-sm font-body font-semibold text-gray-700"
+          />
         </div>
 
         <p className="text-xs text-gray-500 font-medium whitespace-nowrap hidden sm:block">

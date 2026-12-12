@@ -8,6 +8,7 @@ import {
 import { Category } from "../../domain/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   Table,
   TableBody,
@@ -234,15 +235,25 @@ export default function CategoriesPage() {
               </div>
               <div>
                 <Label>Parent Category</Label>
-                <select
-                  {...register("parent_id")}
-                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <option value="">None (Top Level)</option>
-                  {categories?.filter((c) => c.id !== editingCategory?.id).map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  options={[
+                    { value: "", label: "None (Top Level)" },
+                    ...(categories || [])
+                      .filter((c) => c.id !== editingCategory?.id)
+                      .map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                  value={watch("parent_id") || ""}
+                  onValueChange={(val) =>
+                    setValue("parent_id", val || null, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  placeholder="None (Top Level)"
+                  searchPlaceholder="Search parent category..."
+                  allowClear
+                  clearValue=""
+                />
               </div>
               <div className="flex items-center space-x-2 pt-2">
                 <Switch

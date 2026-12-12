@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadProductImage } from "@/lib/image-upload";
 import { Link } from "react-router-dom";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const CareersPage = () => {
   const [formData, setFormData] = useState({
@@ -188,25 +189,21 @@ const CareersPage = () => {
                 <label className="text-sm font-bold tracking-wider uppercase text-foreground/80">
                   Position Applied For
                 </label>
-                <select
+                <SearchableSelect
+                  options={[
+                    { value: "General Application", label: "General Application" },
+                    { value: "Customer Support Executive", label: "Customer Support Executive" },
+                    { value: "Delivery Personnel", label: "Delivery Personnel" },
+                    { value: "Digital Marketer", label: "Digital Marketer" },
+                    { value: "Sales Representative", label: "Sales Representative" },
+                  ]}
                   value={formData.position}
-                  onChange={(e) =>
-                    setFormData({ ...formData, position: e.target.value })
+                  onValueChange={(val) =>
+                    setFormData({ ...formData, position: val })
                   }
-                  className="w-full bg-background border border-border rounded-sm px-4 py-3 focus:outline-none focus:border-neon focus:ring-1 focus:ring-neon transition-all appearance-none"
-                >
-                  <option value="General Application">
-                    General Application
-                  </option>
-                  <option value="Customer Support Executive">
-                    Customer Support Executive
-                  </option>
-                  <option value="Delivery Personnel">Delivery Personnel</option>
-                  <option value="Digital Marketer">Digital Marketer</option>
-                  <option value="Sales Representative">
-                    Sales Representative
-                  </option>
-                </select>
+                  searchPlaceholder="Search position..."
+                  className="h-12 rounded-sm"
+                />
               </div>
             </div>
 
