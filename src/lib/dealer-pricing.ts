@@ -33,6 +33,28 @@ const DEALER_GROUP_ALIASES = new Set([
 
 const RETAIL_GROUP_ALIASES = new Set(["retail", "customer", "regular"]);
 
+export function isDealerGroup(customerGroup?: string | null): boolean {
+  if (!customerGroup) return false;
+  return DEALER_GROUP_ALIASES.has(customerGroup.trim().toLowerCase());
+}
+
+export function resolveUnitPriceForCustomer(
+  product: any,
+  variation: any,
+  isDealer: boolean,
+): number {
+  const dealerPrice =
+    product?.dealer_price != null && Number(product.dealer_price) > 0
+      ? Number(product.dealer_price)
+      : null;
+  if (isDealer && dealerPrice != null) {
+    return dealerPrice;
+  }
+  return Number(
+    variation?.sell_price || variation?.price || product?.price || 0,
+  );
+}
+
 /**
  * Returns the effective unit price for a cart item, applying approved-dealer pricing when available.
  */

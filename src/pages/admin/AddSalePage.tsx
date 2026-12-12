@@ -28,7 +28,13 @@ import { AccountingEngine } from "@/modules/accounting/application/services/acco
 import { useCustomers } from "@/modules/customer/presentation/hooks/useCustomers";
 import { useUOMs } from "@/modules/product/presentation/hooks/useUOMs";
 import { useDefaultWarehouse } from "@/modules/warehouse/presentation/hooks/useWarehouses";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  evaluateCartDiscountRules,
+  isDealerGroup,
+  resolveUnitPriceForCustomer,
+  type DiscountRuleLike,
+} from "@/lib/dealer-pricing";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, Loader2, Plus, Settings, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -92,6 +98,19 @@ export default function AddSalePage() {
   const { data: uoms = [] } = useUOMs();
   const { defaultWarehouseId } = useDefaultWarehouse();
   const { mutateAsync: createOrder, isPending: isCreating } = useAddOrder();
+
+  const { data: discountRules = [] } = useQuery({
+    queryKey: ["discount-rules", "active"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("discount_rules")
+        .select("*, discount_rule_conditions(*)")
+        .eq("is_active", true)
+        .order("priority", { ascending: false });
+      if (error) return [];
+      return (data || []) as DiscountRuleLike[];
+    },
+  });
 
   const [tabs, setTabs] = useState<SaleDraft[]>(() => [createInitialSaleDraft(1)]);
   const [activeTabId, setActiveTabId] = useState<string>(() => tabs[0]?.id || "");
@@ -306,13 +325,8 @@ export default function AddSalePage() {
 
         const targetVariationId = foundVariation?.id || foundProduct.id;
         const currentCust = customers?.find((c) => c.id === customerId);
-        const isDealer = currentCust?.customer_group === "Dealer";
-        const dealerPrice = foundProduct.dealer_price && Number(foundProduct.dealer_price) > 0 ? Number(foundProduct.dealer_price) : null;
-        const sellPrice = Number(
-          (isDealer && dealerPrice != null)
-            ? dealerPrice
-            : (foundVariation?.sell_price || foundVariation?.price || foundProduct.price || 0)
-        );
+        const isDealer = isDealerGroup(currentCust?.customer_group);
+        const sellPrice = resolveUnitPriceForCustomer(foundProduct, foundVariation, isDealer);
         const desiredQty = Math.max(1, Number(paramQty) || 1);
 
         setItems([
@@ -404,9 +418,8 @@ export default function AddSalePage() {
     if (product) {
       let isLastRow = false;
       const currentCust = customers?.find(c => c.id === customerId);
-      const isDealer = currentCust?.customer_group === "Dealer";
-      const dealerPrice = product.dealer_price && Number(product.dealer_price) > 0 ? Number(product.dealer_price) : null;
-      const price = Number((isDealer && dealerPrice != null) ? dealerPrice : (variation?.sell_price || variation?.price || product.price || 0));
+      const isDealer = isDealerGroup(currentCust?.customer_group);
+      const price = resolveUnitPriceForCustomer(product, variation, isDealer);
 
       const updatedItems = items.map((item, index) => {
         if (item.id === id) {
@@ -449,10 +462,49 @@ export default function AddSalePage() {
     }
   };
 
+  const selectedParty = customers?.find(c => c.id === customerId);
+  const isDealerCustomer = isDealerGroup(selectedParty?.customer_group);
+
   const totalQty = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-  const totalDiscount = items.reduce((sum, item) => sum + (Number(item.discountAmt) || 0), 0);
+  const lineDiscountTotal = items.reduce((sum, item) => sum + (Number(item.discountAmt) || 0), 0);
   const totalTax = items.reduce((sum, item) => sum + (Number(item.taxAmt) || 0), 0);
-  let totalAmount = items.reduce((sum, item) => sum + (item.amount || 0), 0);
+  const itemsGrossTotal = items.reduce((sum, item) => sum + (item.amount || 0), 0);
+
+  const { autoDiscountAmount, appliedRules: appliedDiscountRules } = evaluateCartDiscountRules({
+    rules: discountRules,
+    items: items
+      .filter((i) => i.variation_id && i.qty > 0)
+      .map((i) => {
+        const prod = products.find(
+          (p) =>
+            p.product_variations?.some((v: any) => v.id === i.variation_id) ||
+            p.id === i.variation_id,
+        );
+        const effectiveUnit =
+          i.qty > 0
+            ? Math.max(0, (i.price * i.qty - (Number(i.discountAmt) || 0)) / i.qty)
+            : i.price;
+        return {
+          product: {
+            id: String(prod?.id || i.variation_id),
+            name: prod?.name || "",
+            brand: "",
+            price: effectiveUnit,
+            dealerPrice: effectiveUnit,
+            category: "" as any,
+            image: "",
+          },
+          quantity: i.qty,
+          size: 0,
+          color: "Standard",
+        };
+      }),
+    isDealer: isDealerCustomer,
+    userId: customerId || null,
+  });
+
+  const totalDiscount = lineDiscountTotal + autoDiscountAmount;
+  let totalAmount = Math.max(0, itemsGrossTotal - autoDiscountAmount);
   if (roundOff) {
     totalAmount += (Number(roundOffAmount) || 0);
   }
@@ -782,34 +834,37 @@ export default function AddSalePage() {
     const cust = newCust || customers?.find(c => c.id === val);
     if (cust && cust.contact_phone) setPhone(cust.contact_phone);
 
-    if (cust?.customer_group === "Dealer") {
-      const hasValidItems = items.some(i => i.variation_id);
-      if (hasValidItems) {
-        setItems(prev => prev.map(item => {
-          if (!item.variation_id) return item;
-          const prod = products.find(p => p.product_variations?.some((v: any) => v.id === item.variation_id) || p.id === item.variation_id);
-          const dPrice = prod?.dealer_price && Number(prod.dealer_price) > 0 ? Number(prod.dealer_price) : null;
-          if (dPrice != null) {
-            const baseAmt = item.qty * dPrice;
-            const dAmt = item.discountPct ? baseAmt * (item.discountPct / 100) : item.discountAmt;
-            const afterDiscount = baseAmt - dAmt;
-            const tAmt = item.taxPct ? afterDiscount * (item.taxPct / 100) : item.taxAmt;
-            return {
-              ...item,
-              price: dPrice,
-              discountAmt: dAmt,
-              taxAmt: tAmt,
-              amount: afterDiscount + tAmt,
-            };
-          }
-          return item;
-        }));
+    const nextIsDealer = isDealerGroup(cust?.customer_group);
+    const hasValidItems = items.some(i => i.variation_id);
+    if (hasValidItems) {
+      let changedCount = 0;
+      setItems(prev => prev.map(item => {
+        if (!item.variation_id) return item;
+        const prod = products.find(p => p.product_variations?.some((v: any) => v.id === item.variation_id) || p.id === item.variation_id);
+        const variation = prod?.product_variations?.find((v: any) => v.id === item.variation_id);
+        if (!prod) return item;
+        const targetPrice = resolveUnitPriceForCustomer(prod, variation, nextIsDealer);
+        if (targetPrice !== item.price) {
+          changedCount++;
+          const baseAmt = item.qty * targetPrice;
+          const dAmt = item.discountPct ? baseAmt * (item.discountPct / 100) : item.discountAmt;
+          const afterDiscount = baseAmt - dAmt;
+          const tAmt = item.taxPct ? afterDiscount * (item.taxPct / 100) : item.taxAmt;
+          return {
+            ...item,
+            price: targetPrice,
+            discountAmt: dAmt,
+            taxAmt: tAmt,
+            amount: afterDiscount + tAmt,
+          };
+        }
+        return item;
+      }));
+      if (nextIsDealer && changedCount > 0) {
         toast({ title: "Dealer Selected", description: "Wholesale dealer pricing automatically applied to eligible items." });
       }
     }
   };
-
-  const selectedParty = customers?.find(c => c.id === customerId);
 
   return (
     <div className="space-y-4 max-w-[1200px] mx-auto pb-20">
@@ -887,7 +942,7 @@ export default function AddSalePage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold text-muted-foreground uppercase">Customer *</Label>
-              {selectedParty?.customer_group === "Dealer" && (
+              {isDealerCustomer && (
                 <span className="text-[10px] bg-blue-100 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider flex items-center gap-1">
                   <Building2 className="w-3 h-3" />
                   Dealer Pricing
@@ -1091,6 +1146,22 @@ export default function AddSalePage() {
           </div>
 
           <div className="space-y-4 lg:col-span-3">
+            {appliedDiscountRules.length > 0 && (
+              <div className="flex flex-col items-end gap-1.5">
+                {appliedDiscountRules.map((rule) => (
+                  <div
+                    key={rule.id}
+                    className="flex items-center justify-between w-full sm:w-80 px-3 py-1.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium"
+                  >
+                    <span>Special Offer ({rule.name})</span>
+                    <span className="font-semibold tabular-nums">
+                      -{rule.amount.toFixed(3)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-3 text-sm">
               <div className="flex items-center gap-2">
                 <Checkbox id="round-off" checked={roundOff} onCheckedChange={(c) => setRoundOff(!!c)} />

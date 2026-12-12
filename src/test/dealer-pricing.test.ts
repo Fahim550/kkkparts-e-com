@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   evaluateCartDiscountRules,
   getCartItemUnitPrice,
+  isDealerGroup,
+  resolveUnitPriceForCustomer,
   type DiscountRuleLike,
 } from "@/lib/dealer-pricing";
 import type { CartItem } from "@/context/CartContext";
@@ -115,5 +117,21 @@ describe("evaluateCartDiscountRules", () => {
         isDealer: true,
       }).autoDiscountAmount,
     ).toBe(5);
+  });
+});
+
+describe("isDealerGroup and resolveUnitPriceForCustomer", () => {
+  it("recognizes Dealer and Wholesale customer groups", () => {
+    expect(isDealerGroup("Dealer")).toBe(true);
+    expect(isDealerGroup("Wholesale")).toBe(true);
+    expect(isDealerGroup("Approved Dealer")).toBe(true);
+    expect(isDealerGroup("Retail")).toBe(false);
+    expect(isDealerGroup(null)).toBe(false);
+  });
+
+  it("uses dealer_price for dealer/wholesale customers and retail price otherwise", () => {
+    const prod = { price: 15, dealer_price: 12 };
+    expect(resolveUnitPriceForCustomer(prod, undefined, true)).toBe(12);
+    expect(resolveUnitPriceForCustomer(prod, undefined, false)).toBe(15);
   });
 });
