@@ -73,6 +73,10 @@ export const ProductSchema = z.object({
     z.string().uuid("Invalid brand ID").nullable().optional()
   ),
   base_uom_id: z.string().uuid("Base UOM is required"),
+  location: z.preprocess(
+    (val) => (val === "" || val === undefined ? null : val),
+    z.string().nullable().optional()
+  ),
   has_variants: z.boolean().default(false),
   is_active: z.boolean().default(true),
   is_offer: z.boolean().default(false),

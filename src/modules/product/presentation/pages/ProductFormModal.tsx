@@ -25,7 +25,7 @@ import { uploadProductImage } from "@/lib/image-upload";
 import { buildProductGalleryList } from "@/lib/product-images";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImageIcon, Loader2, Package, Plus, Star, Trash2, Upload, X } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -41,10 +41,16 @@ import {
 } from "../hooks/useProducts";
 import { useCreateUOM, useUOMs } from "../hooks/useUOMs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LocationCombobox } from "@/components/LocationCombobox";
 import { SupplierCombobox } from "@/components/SupplierCombobox";
 import { useSuppliers } from "@/modules/supplier/presentation/hooks/useSuppliers";
 import { resolveDefaultWarehouse } from "@/modules/warehouse/domain/default-warehouse";
+import {
+  buildWarehouseLocationOptions,
+  findBinIdForLocationValue,
+} from "@/modules/warehouse/domain/location-options";
 import { WarehouseRepository } from "@/modules/warehouse/infrastructure/repositories/warehouse.repository";
+import { useWarehouseLocations } from "@/modules/warehouse/presentation/hooks/useWarehouseLocations";
 import { InventoryEngine } from "@/modules/inventory/application/services/inventory.engine";
 import { PurchaseOrderService } from "@/modules/purchase/application/services/purchase-order.service";
 import { PurchaseInvoiceService } from "@/modules/purchase/application/services/invoice.service";
@@ -158,8 +164,19 @@ export default function ProductFormModal({
   const { data: warehouses } = useQuery({
     queryKey: ["warehouses"],
     queryFn: () => WarehouseRepository.getAll(),
-    enabled: isOpen && !product,
+    enabled: isOpen,
   });
+
+  const resolvedDefaultWarehouseId = useMemo(
+    () => warehouseId || resolveDefaultWarehouse(warehouses)?.id || "",
+    [warehouseId, warehouses],
+  );
+
+  const { zones, createZone } = useWarehouseLocations(resolvedDefaultWarehouseId);
+  const locationOptions = useMemo(
+    () => buildWarehouseLocationOptions(zones),
+    [zones],
+  );
 
   const [showOpeningStock, setShowOpeningStock] = useState<boolean>(false);
   const [supplierId, setSupplierId] = useState<string>("");
@@ -195,6 +212,7 @@ export default function ProductFormModal({
 
   const galleryImages = watch("images") || [];
   const watchedOriginalPrice = watch("original_price");
+  const watchedLocation = watch("location") || "";
 
   useEffect(() => {
     if (warehouseId) {
@@ -235,13 +253,14 @@ export default function ProductFormModal({
       setValue("category_id", product.category_id);
       setValue("brand_id", product.brand_id || undefined);
       setValue("base_uom_id", product.base_uom_id);
+      setValue("location", product.location || "");
       setValue("has_variants", product.has_variants ?? false);
       setValue("is_active", product.is_active ?? true);
       setValue("is_offer", (product as any).is_offer ?? false);
       setValue("is_trending", (product as any).is_trending ?? false);
       setValue("is_new", (product as any).is_new ?? false);
     } else {
-      reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: true });
+      reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: true, location: "" });
       if (isOpen) {
         setShowOpeningStock(false);
         setSupplierId("");
@@ -322,6 +341,7 @@ export default function ProductFormModal({
         item_code: data.item_code.trim(),
         name: data.name.trim(),
         brand_id: data.brand_id ? data.brand_id : null,
+        location: data.location?.trim() || null,
         description: data.description?.trim() || null,
         image_url: cleanedImages[0] || null,
         images: cleanedImages,
@@ -364,6 +384,10 @@ export default function ProductFormModal({
       if (!product && showOpeningStock && targetVarId && openingQty > 0) {
         const finalWarehouseId =
           targetWarehouseId || resolveDefaultWarehouse(warehouses)?.id;
+        const selectedBinId = findBinIdForLocationValue(
+          locationOptions,
+          payload.location,
+        );
         const uomId = payload.base_uom_id || uoms?.[0]?.id;
         const cost = Number(unitCost || 0);
         const qty = Number(openingQty);
@@ -482,6 +506,7 @@ export default function ProductFormModal({
               await InventoryEngine.processMovement({
                 variation_id: targetVarId,
                 warehouse_id: finalWarehouseId,
+                bin_id: selectedBinId,
                 uom_id: uomId,
                 quantity: qty,
                 unit_cost: cost,
@@ -495,6 +520,7 @@ export default function ProductFormModal({
               await InventoryEngine.adjustStock({
                 variation_id: targetVarId,
                 warehouse_id: finalWarehouseId,
+                bin_id: selectedBinId,
                 uom_id: uomId,
                 quantity: qty,
                 unit_cost: cost,
@@ -583,6 +609,29 @@ export default function ProductFormModal({
     });
     setValue("base_uom_id", (created as any).id);
     toast.success(`UOM "${values.name}" created`);
+  };
+
+  const [isCreatingLocation, setIsCreatingLocation] = useState(false);
+
+  const handleQuickCreateLocation = async (values: Record<string, string>) => {
+    if (!resolvedDefaultWarehouseId) {
+      toast.error("No active warehouse found to attach location.");
+      return;
+    }
+    setIsCreatingLocation(true);
+    try {
+      const code = values.code.trim();
+      const name = values.name.trim();
+      const created = await createZone({
+        warehouse_id: resolvedDefaultWarehouseId,
+        code,
+        name,
+      });
+      const label = `${created.name} (${created.code})`;
+      setValue("location", label);
+    } finally {
+      setIsCreatingLocation(false);
+    }
   };
 
   return (
@@ -849,7 +898,7 @@ export default function ProductFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>
                 Base Unit of Measure <span className="text-red-500 font-bold ml-0.5">*</span>
@@ -880,43 +929,77 @@ export default function ProductFormModal({
                 />
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-4 pt-6">
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch("has_variants")}
-                  onCheckedChange={(val) => setValue("has_variants", val)}
-                  disabled={!!product}
+
+            <div>
+              <Label>Storage Location (Zone / Bin)</Label>
+              <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <LocationCombobox
+                    options={locationOptions}
+                    value={watchedLocation}
+                    onChange={(val) =>
+                      setValue("location", val, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    placeholder="Search or select location (Optional)"
+                  />
+                  {locationOptions.length === 0 && (
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      No locations yet — click + to create a zone, or manage bins in Zones &amp; Locations.
+                    </p>
+                  )}
+                </div>
+                <QuickCreatePopover
+                  label="Zone Location"
+                  fields={[
+                    { name: "code", placeholder: "e.g. Z1 or R-A1", required: true },
+                    { name: "name", placeholder: "e.g. Shelf A1", required: true },
+                  ]}
+                  isLoading={isCreatingLocation}
+                  onSave={handleQuickCreateLocation}
                 />
-                <Label>Has Variants</Label>
               </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch("is_active")}
-                  onCheckedChange={(val) => setValue("is_active", val)}
-                />
-                <Label>Active</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch("is_offer")}
-                  onCheckedChange={(val) => setValue("is_offer", val)}
-                />
-                <Label>Special Offer</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch("is_trending")}
-                  onCheckedChange={(val) => setValue("is_trending", val)}
-                />
-                <Label>Trending</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch("is_new")}
-                  onCheckedChange={(val) => setValue("is_new", val)}
-                />
-                <Label>New Arrival</Label>
-              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={watch("has_variants")}
+                onCheckedChange={(val) => setValue("has_variants", val)}
+                disabled={!!product}
+              />
+              <Label>Has Variants</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={watch("is_active")}
+                onCheckedChange={(val) => setValue("is_active", val)}
+              />
+              <Label>Active</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={watch("is_offer")}
+                onCheckedChange={(val) => setValue("is_offer", val)}
+              />
+              <Label>Special Offer</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={watch("is_trending")}
+                onCheckedChange={(val) => setValue("is_trending", val)}
+              />
+              <Label>Trending</Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Switch
+                checked={watch("is_new")}
+                onCheckedChange={(val) => setValue("is_new", val)}
+              />
+              <Label>New Arrival</Label>
             </div>
           </div>
 

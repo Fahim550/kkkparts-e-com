@@ -39,6 +39,7 @@ import {
   FileSpreadsheet,
   ImageIcon,
   Loader2,
+  MapPin,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -115,6 +116,7 @@ export default function ProductsPage() {
     return Boolean(
       (p.name && p.name.toLowerCase().includes(q)) ||
         (p.item_code && p.item_code.toLowerCase().includes(q)) ||
+        (p.location && p.location.toLowerCase().includes(q)) ||
         (p.brand?.name && p.brand.name.toLowerCase().includes(q)) ||
         (p.category?.name && p.category.name.toLowerCase().includes(q)) ||
         (p.variations &&
@@ -382,7 +384,15 @@ export default function ProductsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{product.item_code}</TableCell>
-                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div>{product.name}</div>
+                    {product.location && (
+                      <div className="flex items-center gap-1 text-[11px] font-normal text-muted-foreground mt-0.5">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        <span className="truncate max-w-[220px]">{product.location}</span>
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell>{product.category?.name}</TableCell>
                   <TableCell>{product.brand?.name || "—"}</TableCell>
                   <TableCell className="font-semibold text-blue-600">

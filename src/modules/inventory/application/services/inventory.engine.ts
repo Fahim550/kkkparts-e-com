@@ -98,6 +98,7 @@ export class InventoryEngine {
   static async adjustStock(data: {
     variation_id: string;
     warehouse_id: string;
+    bin_id?: string | null;
     quantity: number; // positive or negative
     unit_cost?: number; // req if positive
     uom_id: string;
@@ -108,6 +109,7 @@ export class InventoryEngine {
     await this.processMovement({
       variation_id: data.variation_id,
       warehouse_id: data.warehouse_id,
+      bin_id: data.bin_id || null,
       uom_id: data.uom_id,
       quantity: data.quantity,
       reference_type: "INVENTORY_ADJUSTMENT",

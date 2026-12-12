@@ -1233,6 +1233,7 @@ export type Database = {
           images: string[] | null;
           is_active: boolean | null;
           item_code: string;
+          location: string | null;
           name: string;
           price: number | null;
           original_price: number | null;
@@ -1252,6 +1253,7 @@ export type Database = {
           images?: string[] | null;
           is_active?: boolean | null;
           item_code: string;
+          location?: string | null;
           name: string;
           price?: number | null;
           original_price?: number | null;
@@ -1271,6 +1273,7 @@ export type Database = {
           images?: string[] | null;
           is_active?: boolean | null;
           item_code?: string;
+          location?: string | null;
           name?: string;
           price?: number | null;
           original_price?: number | null;
