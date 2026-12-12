@@ -29,9 +29,13 @@ export class WarehouseBinRepository {
   }
 
   static async create(payload: CreateWarehouseBinDTO): Promise<WarehouseBin> {
+    const normalizedPayload: CreateWarehouseBinDTO = {
+      ...payload,
+      barcode: payload.barcode?.trim() ? payload.barcode.trim() : null,
+    };
     const { data, error } = await supabase
       .from("warehouse_bins")
-      .insert(payload)
+      .insert(normalizedPayload)
       .select()
       .single();
 
@@ -41,9 +45,15 @@ export class WarehouseBinRepository {
 
   static async update(payload: UpdateWarehouseBinDTO): Promise<WarehouseBin> {
     const { id, ...updateData } = payload;
+    const normalizedUpdate = {
+      ...updateData,
+      ...(updateData.barcode !== undefined
+        ? { barcode: updateData.barcode?.trim() ? updateData.barcode.trim() : null }
+        : {}),
+    };
     const { data, error } = await supabase
       .from("warehouse_bins")
-      .update(updateData)
+      .update(normalizedUpdate)
       .eq("id", id)
       .select()
       .single();

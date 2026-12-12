@@ -55,7 +55,6 @@ export default function WarehouseLocationsPage() {
   const [isBinOpen, setIsBinOpen] = useState(false);
   const [editingZone, setEditingZone] = useState<WarehouseZone | null>(null);
   const [editingBin, setEditingBin] = useState<WarehouseBin | null>(null);
-  const [activeZoneId, setActiveZoneId] = useState<string>("");
 
   const zoneForm = useForm<ZoneFormData>({
     resolver: zodResolver(WarehouseZoneSchema),
@@ -95,10 +94,14 @@ export default function WarehouseLocationsPage() {
 
   const onBinSubmit = async (data: BinFormData) => {
     try {
+      const payload: BinFormData = {
+        ...data,
+        barcode: data.barcode?.trim() ? data.barcode.trim() : null,
+      };
       if (editingBin) {
-        await updateBin({ id: editingBin.id, ...data });
+        await updateBin({ id: editingBin.id, ...payload });
       } else {
-        await createBin(data);
+        await createBin(payload);
       }
       setIsBinOpen(false);
       binForm.reset();
@@ -109,8 +112,13 @@ export default function WarehouseLocationsPage() {
   };
 
   const openAddBin = (zoneId: string) => {
-    setActiveZoneId(zoneId);
-    binForm.setValue("zone_id", zoneId);
+    setEditingBin(null);
+    binForm.reset({
+      zone_id: zoneId,
+      code: "",
+      name: "",
+      barcode: "",
+    });
     setIsBinOpen(true);
   };
 
@@ -197,6 +205,11 @@ export default function WarehouseLocationsPage() {
                       {...zoneForm.register("code")}
                       placeholder="e.g. Z1"
                     />
+                    {zoneForm.formState.errors.code && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {zoneForm.formState.errors.code.message}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label>Name</Label>
@@ -204,8 +217,16 @@ export default function WarehouseLocationsPage() {
                       {...zoneForm.register("name")}
                       placeholder="e.g. Zone 1"
                     />
+                    {zoneForm.formState.errors.name && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {zoneForm.formState.errors.name.message}
+                      </p>
+                    )}
                   </div>
-                  <Button type="submit" className="w-full">
+                  <Button type="submit" className="w-full" disabled={zoneForm.formState.isSubmitting}>
+                    {zoneForm.formState.isSubmitting && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     {editingZone ? "Update" : "Create"}
                   </Button>
                 </form>
@@ -389,16 +410,29 @@ export default function WarehouseLocationsPage() {
             <div>
               <Label>Code</Label>
               <Input {...binForm.register("code")} placeholder="e.g. B1" />
+              {binForm.formState.errors.code && (
+                <p className="text-xs text-red-500 mt-1">
+                  {binForm.formState.errors.code.message}
+                </p>
+              )}
             </div>
             <div>
               <Label>Name</Label>
               <Input {...binForm.register("name")} placeholder="e.g. Bin 1" />
+              {binForm.formState.errors.name && (
+                <p className="text-xs text-red-500 mt-1">
+                  {binForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div>
               <Label>Barcode (Optional)</Label>
               <Input {...binForm.register("barcode")} />
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full" disabled={binForm.formState.isSubmitting}>
+              {binForm.formState.isSubmitting && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
               {editingBin ? "Update" : "Create"}
             </Button>
           </form>
