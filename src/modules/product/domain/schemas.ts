@@ -54,8 +54,10 @@ export const ProductSchema = z.object({
   ),
   original_price: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || Number.isNaN(Number(val)) ? undefined : Number(val)),
-    z.number({ required_error: "Original price is required", invalid_type_error: "Original price must be a valid number" })
+    z.number({ invalid_type_error: "Original price must be a valid number" })
       .min(0, "Original price must be non-negative")
+      .nullable()
+      .optional()
   ),
   dealer_price: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || Number.isNaN(Number(val)) ? undefined : Number(val)),
@@ -64,8 +66,10 @@ export const ProductSchema = z.object({
   ),
   dealer_original_price: z.preprocess(
     (val) => (val === "" || val === null || val === undefined || Number.isNaN(Number(val)) ? undefined : Number(val)),
-    z.number({ required_error: "Dealer original price is required", invalid_type_error: "Dealer original price must be a valid number" })
+    z.number({ invalid_type_error: "Dealer original price must be a valid number" })
       .min(0, "Dealer original price must be non-negative")
+      .nullable()
+      .optional()
   ),
   category_id: z.string().uuid("Category is required"),
   brand_id: z.preprocess(

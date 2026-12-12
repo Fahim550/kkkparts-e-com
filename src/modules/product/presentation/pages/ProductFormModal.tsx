@@ -1,3 +1,5 @@
+import { LocationCombobox } from "@/components/LocationCombobox";
+import { SupplierCombobox } from "@/components/SupplierCombobox";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -21,29 +24,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { supabase } from "@/integrations/supabase/client";
 import { uploadProductImage } from "@/lib/image-upload";
 import { buildProductGalleryList } from "@/lib/product-images";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ImageIcon, Loader2, Package, Plus, Star, Trash2, Upload, X } from "lucide-react";
-import React, { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
-import { ProductSchema } from "../../domain/schemas";
-import { ProductTemplateWithDetails } from "../../domain/types";
-import { useCreateBrand, useBrands } from "../hooks/useBrands";
-import { useCreateCategory, useCategories } from "../hooks/useCategories";
-import {
-  useCreateProductTemplate,
-  useCreateProductVariation,
-  useDeleteProductVariation,
-  useUpdateProductTemplate,
-} from "../hooks/useProducts";
-import { useCreateUOM, useUOMs } from "../hooks/useUOMs";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LocationCombobox } from "@/components/LocationCombobox";
-import { SupplierCombobox } from "@/components/SupplierCombobox";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+import { AccountingEngine } from "@/modules/accounting/application/services/accounting.engine";
+import { InventoryEngine } from "@/modules/inventory/application/services/inventory.engine";
+import { PurchaseInvoiceService } from "@/modules/purchase/application/services/invoice.service";
+import { PurchaseOrderService } from "@/modules/purchase/application/services/purchase-order.service";
 import { useSuppliers } from "@/modules/supplier/presentation/hooks/useSuppliers";
 import { resolveDefaultWarehouse } from "@/modules/warehouse/domain/default-warehouse";
 import {
@@ -52,11 +39,24 @@ import {
 } from "@/modules/warehouse/domain/location-options";
 import { WarehouseRepository } from "@/modules/warehouse/infrastructure/repositories/warehouse.repository";
 import { useWarehouseLocations } from "@/modules/warehouse/presentation/hooks/useWarehouseLocations";
-import { InventoryEngine } from "@/modules/inventory/application/services/inventory.engine";
-import { PurchaseOrderService } from "@/modules/purchase/application/services/purchase-order.service";
-import { PurchaseInvoiceService } from "@/modules/purchase/application/services/invoice.service";
-import { AccountingEngine } from "@/modules/accounting/application/services/accounting.engine";
-import { supabase } from "@/integrations/supabase/client";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ImageIcon, Loader2, Package, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+import { ProductSchema } from "../../domain/schemas";
+import { ProductTemplateWithDetails } from "../../domain/types";
+import { useBrands, useCreateBrand } from "../hooks/useBrands";
+import { useCategories, useCreateCategory } from "../hooks/useCategories";
+import {
+  useCreateProductTemplate,
+  useCreateProductVariation,
+  useDeleteProductVariation,
+  useUpdateProductTemplate,
+} from "../hooks/useProducts";
+import { useCreateUOM, useUOMs } from "../hooks/useUOMs";
 
 type ProductFormData = z.infer<typeof ProductSchema>;
 
@@ -212,8 +212,9 @@ export default function ProductFormModal({
   });
 
   const galleryImages = watch("images") || [];
-  const watchedOriginalPrice = watch("original_price");
+  const watchedPrice = watch("price");
   const watchedLocation = watch("location") || "";
+  const lastSyncedPriceRef = useRef<number>(0);
 
   useEffect(() => {
     if (warehouseId) {
@@ -228,12 +229,19 @@ export default function ProductFormModal({
     }
   }, [warehouses, targetWarehouseId, warehouseId]);
 
-  // Sync original_price to unitCost if unitCost hasn't been set or matches previous original_price
+  // Sync retail price to unitCost if unitCost hasn't been manually customized
   useEffect(() => {
-    if (watchedOriginalPrice !== undefined && !product && (unitCost === 0 || unitCost === watchedOriginalPrice)) {
-      setUnitCost(Number(watchedOriginalPrice) || 0);
+    if (
+      watchedPrice !== undefined &&
+      !Number.isNaN(Number(watchedPrice)) &&
+      !product &&
+      (unitCost === 0 || unitCost === lastSyncedPriceRef.current)
+    ) {
+      const nextCost = Number(watchedPrice) || 0;
+      lastSyncedPriceRef.current = nextCost;
+      setUnitCost(nextCost);
     }
-  }, [watchedOriginalPrice, product]);
+  }, [watchedPrice, product, unitCost]);
 
   useEffect(() => {
     if (product) {
@@ -248,9 +256,7 @@ export default function ProductFormModal({
       setValue("image_url", existingImages[0] || "");
       setValue("images", existingImages);
       setValue("price", (product as any).price ?? 0);
-      setValue("original_price", (product as any).original_price ?? undefined);
       setValue("dealer_price", (product as any).dealer_price ?? undefined);
-      setValue("dealer_original_price", (product as any).dealer_original_price ?? undefined);
       setValue("category_id", product.category_id);
       setValue("brand_id", product.brand_id || undefined);
       setValue("base_uom_id", product.base_uom_id);
@@ -263,6 +269,7 @@ export default function ProductFormModal({
     } else {
       reset({ is_active: true, has_variants: false, image_url: "", images: [], is_offer: false, is_trending: false, is_new: true, location: "" });
       if (isOpen) {
+        lastSyncedPriceRef.current = 0;
         setShowOpeningStock(false);
         setSupplierId("");
         setOpeningQty(0);
@@ -337,6 +344,8 @@ export default function ProductFormModal({
   const onSubmit = async (data: ProductFormData) => {
     try {
       const cleanedImages = buildProductGalleryList(data.image_url, data.images);
+      const retailPrice = Number(data.price);
+      const dealerPrice = Number(data.dealer_price);
       const payload: ProductFormData = {
         ...data,
         item_code: data.item_code.trim(),
@@ -346,10 +355,11 @@ export default function ProductFormModal({
         description: data.description?.trim() || null,
         image_url: cleanedImages[0] || null,
         images: cleanedImages,
-        price: Number(data.price),
-        original_price: Number(data.original_price),
-        dealer_price: Number(data.dealer_price),
-        dealer_original_price: Number(data.dealer_original_price),
+        price: retailPrice,
+        // Fixed pricing: mirror compare/original prices to selling prices
+        original_price: retailPrice,
+        dealer_price: dealerPrice,
+        dealer_original_price: dealerPrice,
       };
 
       let savedProduct;
@@ -647,9 +657,6 @@ export default function ProductFormModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Label>Product Images (Card + Details Gallery)</Label>
-                <p className="text-xs text-muted-foreground">
-                  The first image shows on the product card; all images show in the product details gallery.
-                </p>
               </div>
               <div className="flex items-center gap-2">
                 <Label
@@ -778,10 +785,10 @@ export default function ProductFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>
-                Price (OMR) <span className="text-red-500 font-bold ml-0.5">*</span>
+                Retail Price (OMR) <span className="text-red-500 font-bold ml-0.5">*</span>
               </Label>
               <Input
                 type="number"
@@ -796,22 +803,7 @@ export default function ProductFormModal({
             </div>
             <div>
               <Label>
-                Original Price <span className="text-red-500 font-bold ml-0.5">*</span>
-              </Label>
-              <Input
-                type="number"
-                step="0.001"
-                min="0"
-                {...register("original_price", { valueAsNumber: true })}
-                placeholder="e.g. 20.000"
-              />
-              {errors.original_price && (
-                <p className="text-xs text-red-500 mt-1">{errors.original_price.message}</p>
-              )}
-            </div>
-            <div>
-              <Label>
-                Dealer Price <span className="text-red-500 font-bold ml-0.5">*</span>
+                Dealer Price (OMR) <span className="text-red-500 font-bold ml-0.5">*</span>
               </Label>
               <Input
                 type="number"
@@ -822,21 +814,6 @@ export default function ProductFormModal({
               />
               {errors.dealer_price && (
                 <p className="text-xs text-red-500 mt-1">{errors.dealer_price.message}</p>
-              )}
-            </div>
-            <div>
-              <Label>
-                Dealer Orig. Price <span className="text-red-500 font-bold ml-0.5">*</span>
-              </Label>
-              <Input
-                type="number"
-                step="0.001"
-                min="0"
-                {...register("dealer_original_price", { valueAsNumber: true })}
-                placeholder="e.g. 18.000"
-              />
-              {errors.dealer_original_price && (
-                <p className="text-xs text-red-500 mt-1">{errors.dealer_original_price.message}</p>
               )}
             </div>
           </div>
