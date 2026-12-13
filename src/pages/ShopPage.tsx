@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { Search, SlidersHorizontal, Loader2, Menu, LayoutGrid, ShieldCheck, ArrowRightLeft } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
 import { useActiveProducts } from "@/hooks/useDatabase";
 import { useActiveCategories } from "@/hooks/useCategories";
 import { getProductCreatedAtMs } from "@/lib/product-filters";
@@ -10,7 +10,6 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { motion } from "framer-motion";
 
 const ShopPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -103,18 +102,13 @@ const ShopPage = () => {
     });
   }, [products, categoryFilter, search, priceRange, filterType, sortBy]);
 
-  const setFilter = (nextFilter: "all" | "new" | "featured") => {
-    setFilterType(nextFilter);
-    const next = new URLSearchParams(searchParams);
-    if (nextFilter === "all") next.delete("filter");
-    else next.set("filter", nextFilter);
-    setSearchParams(next);
-  };
-
   const setCategory = (cat: string) => {
     const next = new URLSearchParams(searchParams);
     if (cat) next.set("category", cat);
-    else next.delete("category");
+    else {
+      next.delete("category");
+      next.delete("filter");
+    }
     setSearchParams(next);
     setShowFilters(false);
   };
@@ -144,63 +138,17 @@ const ShopPage = () => {
     return () => observer.disconnect();
   }, [visibleCount, filtered.length]);
 
-  const activeCategoryName = dbCategories.find(
-    (c) => c.slug === categoryFilter,
-  )?.name;
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div className="pt-24 lg:pt-28">
-        <div className="pt-6 pb-6 bg-gray-50/50 border-b border-gray-100">
-          <div className="container mx-auto px-4 lg:px-8">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 font-body">
-                  <Link to="/" className="flex items-center gap-1 hover:text-[#5D3A5D] transition-colors">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-                    Home
-                  </Link>
-                  <span>&gt;</span>
-                  <span className="text-gray-900 font-medium">Shop</span>
-                </div>
-                <h1 className="heading-display text-xl md:text-2xl font-black text-[#111827] uppercase tracking-tight mb-2">
-                  {activeCategoryName ||
-                    (categoryFilter
-                      ? categoryFilter.charAt(0).toUpperCase() + categoryFilter.slice(1)
-                      : "ALL PARTS")}
-                </h1>
-                <p className="font-body text-gray-500 text-sm md:text-base">
-                  Explore our full catalog of premium merchandise and apparel.
-                </p>
-                <div className="flex flex-wrap gap-2 mt-6">
-                  <button onClick={() => setFilter('all')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'all' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>All Parts</button>
-                  <button onClick={() => setFilter('new')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'new' ? 'bg-[#5D3A5D] text-white hover:bg-[#4a2e4a]' : 'bg-white border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'}`}>New Arrivals</button>
-                  <button onClick={() => setFilter('featured')} className={`px-5 py-2 rounded-full font-body text-sm font-medium transition-colors ${filterType === 'featured' ? 'bg-[#5D3A5D] text-white border border-[#5D3A5D] hover:bg-[#4a2e4a]' : 'bg-white border border-gray-900 text-gray-900 hover:bg-gray-50'}`}>Featured</button>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-gray-200 shadow-sm text-sm font-medium text-gray-700">
-                  <ShieldCheck className="w-4 h-4 text-green-500" />
-                  100% Authentic
-                </div>
-                <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-gray-200 shadow-sm text-sm font-medium text-gray-700">
-                  <ArrowRightLeft className="w-4 h-4 text-[#5D3A5D]" />
-                  Fast Shipping BD
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div className="container mx-auto px-4 lg:px-8 py-4 md:py-8">
 
-        <div className="container mx-auto px-4 lg:px-8 py-10">
-
-          <div className="flex gap-8">
+          <div className="flex flex-col md:flex-row gap-4 md:gap-8">
             <aside
-              className={`${showFilters ? "block" : "hidden"} md:block w-full md:w-72 shrink-0 sticky top-28 self-start`}
+              className={`${showFilters ? "block" : "hidden"} md:block w-full md:w-72 shrink-0 md:sticky md:top-28 self-start`}
             >
-              <div className="bg-white border border-gray-100 p-6 rounded-[1rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col gap-8 h-[calc(100vh-8rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="bg-white border border-gray-100 p-4 md:p-6 rounded-[1rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col gap-6 md:gap-8 md:h-[calc(100vh-8rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <div>
                   <h3 className="font-heading font-extrabold uppercase tracking-widest text-[13px] mb-5 text-gray-900 border-b border-gray-100 pb-3">
                     {t("shop.categories")}
@@ -262,8 +210,8 @@ const ShopPage = () => {
               </div>
             </aside>
 
-            <div className="flex-1">
-              <div className="flex flex-col lg:flex-row gap-4 mb-6 items-center justify-between">
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-col lg:flex-row gap-2.5 lg:gap-4 mb-3 md:mb-5 items-center justify-between">
                 <div className="relative flex-1 group w-full">
                   <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-gray-700 transition-colors" />
                   <input
@@ -274,12 +222,8 @@ const ShopPage = () => {
                     className="w-full ps-11 pe-4 py-2.5 bg-white border border-gray-200 font-body text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-300 focus:border-gray-300 transition-all rounded-lg"
                   />
                 </div>
-                <div className="flex items-center gap-3 shrink-0 w-full lg:w-auto">
-                  <div className="flex items-center gap-1 border border-gray-200 p-1 rounded-lg bg-white">
-                    <button className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 transition-colors"><Menu className="w-4 h-4"/></button>
-                    <button className="p-1.5 rounded-md text-[#5D3A5D] bg-[#5D3A5D]/10"><LayoutGrid className="w-4 h-4"/></button>
-                  </div>
-                  <div className="w-44">
+                <div className="flex items-center gap-2.5 shrink-0 w-full lg:w-auto">
+                  <div className="flex-1 lg:w-44">
                     <SearchableSelect
                       options={[
                         { value: "newest", label: "Newest First" },
@@ -300,7 +244,7 @@ const ShopPage = () => {
                   </button>
                 </div>
               </div>
-              <p className="font-body text-sm text-gray-500 mb-6">
+              <p className="font-body text-xs md:text-sm text-gray-500 mb-3 md:mb-5">
                 {filtered.length} {t("shop.products_found")}
               </p>
               {isLoading ? (
