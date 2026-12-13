@@ -2,7 +2,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useOrders, useUpdateOrderStatus } from "@/hooks/useDatabase";
+import {
+  useDeleteAllSalesmanOrders,
+  useDeleteOrder,
+  useOrders,
+  useUpdateOrderStatus,
+} from "@/hooks/useDatabase";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useCustomerDues, useCustomers } from "@/modules/customer/presentation/hooks/useCustomers";
 import { useTrialBalance } from "@/modules/accounting/presentation/hooks/useAccounting";
 import { supabase } from "@/lib/supabase";
@@ -16,6 +31,7 @@ import {
   Clock,
   Eye,
   FileSpreadsheet,
+  Loader2,
   MapPin,
   Package,
   Phone,
@@ -23,6 +39,7 @@ import {
   Search,
   ShoppingCart,
   Store,
+  Trash2,
   TrendingUp,
   Truck,
   User as UserIcon,
@@ -74,8 +91,12 @@ const FieldMarketersPage = () => {
   const { data: customerDueMap = {} } = useCustomerDues();
   const { data: trialBalance = [] } = useTrialBalance();
   const updateStatus = useUpdateOrderStatus();
+  const deleteOrder = useDeleteOrder();
+  const deleteAllSalesmanOrders = useDeleteAllSalesmanOrders();
 
   const [selectedSalesman, setSelectedSalesman] = useState<SalesmanProfile | null>(null);
+  const [orderToDelete, setOrderToDelete] = useState<{ id: string; orderNumber: string } | null>(null);
+  const [confirmDeleteAllOpen, setConfirmDeleteAllOpen] = useState(false);
   const [mainTab, setMainTab] = useState<"salesmen" | "all_orders">("salesmen");
   const [searchTerm, setSearchTerm] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
@@ -612,11 +633,138 @@ const FieldMarketersPage = () => {
                 className="h-8 text-xs font-semibold bg-white text-slate-700"
               />
             </div>
+
+            {order.type !== "pos_receipt" && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setOrderToDelete({ id: order.id, orderNumber: order.order_number })}
+                className="h-8 px-2"
+                title="Delete Order"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
         </div>
       </div>
     );
   };
+
+  const handleConfirmDeleteSingle = async () => {
+    if (!orderToDelete) return;
+    try {
+      await deleteOrder.mutateAsync(orderToDelete.id);
+      toast.success(`Order ${orderToDelete.orderNumber} deleted and reversed`);
+      setOrderToDelete(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete order."));
+    }
+  };
+
+  const handleConfirmDeleteAll = async () => {
+    try {
+      const count = await deleteAllSalesmanOrders.mutateAsync(allFieldOrders);
+      toast.success(`Removed ${count} salesman/field order${count === 1 ? "" : "s"} and cleared related records`);
+      setConfirmDeleteAllOpen(false);
+      setSelectedSalesman(null);
+    } catch (error) {
+      toast.error(getFriendlyErrorMessage(error, "Failed to delete all salesman orders."));
+    }
+  };
+
+  const renderDeleteDialogs = () => (
+    <>
+      <AlertDialog
+        open={!!orderToDelete}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && !deleteOrder.isPending) setOrderToDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="w-5 h-5" />
+              Delete Salesman Order
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2 pt-2 text-left">
+              {orderToDelete && (
+                <>
+                  <p className="text-foreground text-sm">
+                    Delete order <strong>{orderToDelete.orderNumber}</strong> and all linked items, stock movements, and accounting entries?
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    This reverses deducted inventory, FIFO layers, customer dues, and journal entries.
+                  </p>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteOrder.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteOrder.isPending}
+              onClick={handleConfirmDeleteSingle}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteOrder.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete Order"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={confirmDeleteAllOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && !deleteAllSalesmanOrders.isPending) setConfirmDeleteAllOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="w-5 h-5" />
+              Delete All Salesman / Field Orders ({allFieldOrders.length})
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3 pt-2 text-left">
+              <p className="text-foreground text-sm">
+                This will permanently remove all <strong>{allFieldOrders.length}</strong> salesman/field orders from the database and local cache:
+              </p>
+              <ul className="list-disc pl-4 text-xs space-y-1 text-muted-foreground">
+                <li>Deletes records from <code>sales_orders</code> and <code>sales_order_items</code></li>
+                <li>Restores deducted stock quantities, <code>stock_ledgers</code>, and <code>fifo_ledgers</code></li>
+                <li>Reverses <code>journal_entries</code>, <code>account_balances</code>, and customer dues</li>
+                <li>Clears browser <code>salesman_orders_cache</code></li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteAllSalesmanOrders.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteAllSalesmanOrders.isPending}
+              onClick={handleConfirmDeleteAll}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteAllSalesmanOrders.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting All...
+                </>
+              ) : (
+                "Delete All Field Orders"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 
   // ═══════════════════════════════════════════════════
   // RENDER: Salesman Detail View (Orders List)
@@ -891,6 +1039,7 @@ const FieldMarketersPage = () => {
         )}
         </div>
       )}
+      {renderDeleteDialogs()}
     </div>
   );
 }
@@ -911,6 +1060,17 @@ const FieldMarketersPage = () => {
             Monitor your sales representatives, view their orders, track performance &amp; manage order activations.
           </p>
         </div>
+        {allFieldOrders.length > 0 && (
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setConfirmDeleteAllOpen(true)}
+            className="gap-1.5 text-xs font-semibold h-9 shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete All Field Orders ({allFieldOrders.length})</span>
+          </Button>
+        )}
       </div>
 
       {/* Global KPI Cards */}
@@ -1182,6 +1342,7 @@ const FieldMarketersPage = () => {
           ))}
         </div>
       )}
+      {renderDeleteDialogs()}
     </div>
   );
 };

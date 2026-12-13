@@ -829,6 +829,12 @@ export const useDeleteOrder = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      const { data: orderRow } = await supabase
+        .from("sales_orders")
+        .select("so_number")
+        .eq("id", id)
+        .maybeSingle();
+
       // 1. Revert Inventory stock and Accounting entries
       await reverseOrderSideEffects(id);
 
@@ -847,6 +853,80 @@ export const useDeleteOrder = () => {
         .eq("id", id);
         
       if (error) throw error;
+
+      // 4. Remove from local salesman order cache if present
+      if (orderRow?.so_number) {
+        try {
+          const cache = JSON.parse(localStorage.getItem("salesman_orders_cache") || "{}");
+          if (cache[orderRow.so_number]) {
+            delete cache[orderRow.so_number];
+            localStorage.setItem("salesman_orders_cache", JSON.stringify(cache));
+          }
+        } catch {}
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["sales_orders"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["products", "active"] });
+      qc.invalidateQueries({ queryKey: ["stock_balances"] });
+      qc.invalidateQueries({ queryKey: ["stock-balances"] });
+      qc.invalidateQueries({ queryKey: ["stock_ledgers"] });
+      qc.invalidateQueries({ queryKey: ["fifo_ledgers"] });
+      qc.invalidateQueries({ queryKey: ["trial-balance"] });
+      qc.invalidateQueries({ queryKey: ["customers"] });
+      qc.invalidateQueries({ queryKey: ["customer-history"] });
+      qc.invalidateQueries({ queryKey: ["customer-dues"] });
+      qc.invalidateQueries({ queryKey: ["receivables"] });
+    },
+  });
+};
+
+export const useDeleteAllSalesmanOrders = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orders: Array<{ id: string; order_number?: string; type?: string }>) => {
+      let deletedCount = 0;
+
+      for (const ord of orders) {
+        if (!ord?.id) continue;
+
+        if (ord.type === "pos_receipt") {
+          await supabase.from("pos_payments").delete().eq("receipt_id", ord.id);
+          await supabase.from("pos_receipt_items").delete().eq("receipt_id", ord.id);
+          const { error: posErr } = await supabase.from("pos_receipts").delete().eq("id", ord.id);
+          if (posErr) throw posErr;
+          deletedCount++;
+          continue;
+        }
+
+        // 1. Revert Inventory stock, FIFO layers, and Accounting entries
+        await reverseOrderSideEffects(ord.id);
+
+        // 2. Delete order line items
+        const { error: itemsError } = await supabase
+          .from("sales_order_items")
+          .delete()
+          .eq("sales_order_id", ord.id);
+        if (itemsError) throw itemsError;
+
+        // 3. Delete sales order header
+        const { error } = await supabase
+          .from("sales_orders")
+          .delete()
+          .eq("id", ord.id);
+        if (error) throw error;
+
+        deletedCount++;
+      }
+
+      // 4. Clear salesman_orders_cache in localStorage
+      try {
+        localStorage.removeItem("salesman_orders_cache");
+      } catch {}
+
+      return deletedCount;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["orders"] });
