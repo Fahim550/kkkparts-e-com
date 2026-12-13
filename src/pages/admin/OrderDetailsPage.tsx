@@ -14,8 +14,10 @@ import {
   MapPin,
   Package,
   Printer,
+  Store,
   Truck,
   User,
+  UserCheck,
 } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -189,7 +191,15 @@ const OrderDetailsPage = () => {
               </h3>
             </div>
             <div className="divide-y divide-border">
-              {items.map((item: any, i: number) => (
+              {items.map((item: any, i: number) => {
+                const metaParts = [
+                  item.sku ? `SKU: ${item.sku}` : null,
+                  item.size ? `Size: ${item.size}` : null,
+                  item.color ? `Color: ${item.color}` : null,
+                  `Qty: ${item.quantity}`,
+                ].filter(Boolean);
+
+                return (
                 <div
                   key={i}
                   className="flex items-center justify-between py-4 first:pt-0 last:pb-0"
@@ -211,8 +221,7 @@ const OrderDetailsPage = () => {
                       {item.productName}
                     </Link>
                     <p className="font-body text-xs text-muted-foreground mt-0.5">
-                      Size: {item.size} · Color: {item.color} · Qty:{" "}
-                      {item.quantity}
+                      {metaParts.join(" · ")}
                     </p>
                   </div>
                   <div className="text-right">
@@ -226,7 +235,8 @@ const OrderDetailsPage = () => {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <div className="border-t border-border mt-4 pt-4 space-y-2">
               <div className="flex justify-between font-body text-sm text-muted-foreground">
@@ -348,6 +358,29 @@ const OrderDetailsPage = () => {
             </p>
           </div>
 
+          {/* Sales Representative / Channel */}
+          {(order.salesman_name ||
+            order.order_source === "field_marketing" ||
+            order.order_number?.startsWith("SO-FLD-")) && (
+            <div className="bg-card border border-border rounded-lg p-6">
+              <div className="flex items-center gap-2 mb-3">
+                <UserCheck className="w-4 h-4 text-emerald-600" />
+                <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                  Sales Representative
+                </h3>
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-body text-sm font-semibold text-foreground">
+                  {order.salesman_name || "Field Sales Rep"}
+                </p>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Store className="w-3 h-3" />
+                  Field Marketing
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Timestamps */}
           <div className="bg-card border border-border rounded-lg p-6">
             <div className="flex items-center gap-2 mb-4">
@@ -366,7 +399,7 @@ const OrderDetailsPage = () => {
               <div className="flex justify-between font-body text-sm">
                 <span className="text-muted-foreground">Updated</span>
                 <span className="text-foreground">
-                  {new Date(order.updated_at).toLocaleDateString("en-GB")}
+                  {new Date(order.updated_at || order.created_at).toLocaleDateString("en-GB")}
                 </span>
               </div>
             </div>

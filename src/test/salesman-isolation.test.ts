@@ -191,4 +191,40 @@ describe("salesman order & customer isolation", () => {
       isSalesmanFieldOrder({ order: adminOrder, identity: salesmanA, customers: [] })
     ).toBe(false);
   });
+
+  it("matches phone alias when salesman_id is absent without leaking across salesman_ids", () => {
+    const legacyPhoneOrder = {
+      id: "ord-phone",
+      order_number: "SO-FLD-546909",
+      order_source: "field_marketing",
+      customer_id: "cust-1",
+      salesman_id: null,
+      salesman_name: "01791091160",
+    };
+    const claimedByOtherId = {
+      ...legacyPhoneOrder,
+      id: "ord-other",
+      salesman_id: "sm-other",
+    };
+    const identityWithPhone = {
+      id: "sm-phone",
+      name: "Field Rep",
+      aliases: ["01791091160"],
+    };
+
+    expect(
+      isSalesmanFieldOrder({
+        order: legacyPhoneOrder,
+        identity: identityWithPhone,
+        customers: [],
+      })
+    ).toBe(true);
+    expect(
+      isSalesmanFieldOrder({
+        order: claimedByOtherId,
+        identity: identityWithPhone,
+        customers: [],
+      })
+    ).toBe(false);
+  });
 });

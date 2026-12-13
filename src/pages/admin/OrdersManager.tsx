@@ -439,20 +439,31 @@ const OrdersManager = () => {
                   <p className="font-body text-xs uppercase tracking-wider text-muted-foreground mb-2">
                     Items
                   </p>
-                  {items.map((item: any, i: number) => (
+                  {items.map((item: any, i: number) => {
+                    const variantMeta = [
+                      item.sku ? `SKU: ${item.sku}` : null,
+                      item.size ? `Size ${item.size}` : null,
+                      item.color || null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ");
+
+                    return (
                     <div
                       key={i}
                       className="flex justify-between font-body text-sm py-1 text-foreground"
                     >
                       <span>
-                        {item.productName} (Size {item.size}, {item.color}) x
+                        {item.productName || item.name || "Item"}
+                        {variantMeta ? ` (${variantMeta})` : ""} x
                         {item.quantity}
                       </span>
                       <span className="font-semibold flex items-center gap-1">
                         <DirhamIcon /> {item.price * item.quantity}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                   <div className="flex justify-between font-heading text-base font-bold mt-2 pt-2 border-t border-border text-foreground">
                     <span>Total</span>
                     <span className="text-primary flex items-center gap-1">

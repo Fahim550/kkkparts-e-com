@@ -908,10 +908,19 @@ export const AdminOrdersQuickView = ({
                     </td>
 
                     {/* Items */}
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="font-medium text-gray-700">
-                        {itemsCount > 0 ? `${itemsCount} item${itemsCount > 1 ? "s" : ""}` : "1 item"}
-                      </span>
+                    <td className="py-3 px-3">
+                      <div className="font-medium text-gray-700 whitespace-nowrap">
+                        {itemsCount} item{itemsCount !== 1 ? "s" : ""}
+                      </div>
+                      {(order.items || []).length > 0 && (
+                        <div
+                          className="text-[10px] text-gray-400 truncate max-w-[140px]"
+                          title={(order.items || []).map((i) => `${i.quantity}x ${i.productName}`).join(", ")}
+                        >
+                          {order.items![0].productName}
+                          {(order.items || []).length > 1 ? ` +${order.items!.length - 1}` : ""}
+                        </div>
+                      )}
                     </td>
 
                     {/* Total Amount */}

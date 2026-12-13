@@ -99,6 +99,7 @@ export const SalesmanOrdersView: React.FC = () => {
           o.order_number?.toLowerCase().includes(q) ||
           o.customer_name?.toLowerCase().includes(q) ||
           o.shipping_address?.toLowerCase().includes(q) ||
+          o.customer_phone?.includes(q) ||
           o.contact_phone?.includes(q)
       );
     }
@@ -389,10 +390,10 @@ export const SalesmanOrdersView: React.FC = () => {
                     <span className="font-semibold text-slate-900">
                       {order.customer_name || "Shop / Client"}
                     </span>
-                    {order.contact_phone && (
+                    {(order.customer_phone || order.contact_phone) && (
                       <span className="text-slate-400 flex items-center gap-1">
                         <Phone className="w-3 h-3" />
-                        <span>{order.contact_phone}</span>
+                        <span>{order.customer_phone || order.contact_phone}</span>
                       </span>
                     )}
                     <span className="text-slate-400 flex items-center gap-1">
@@ -405,7 +406,7 @@ export const SalesmanOrdersView: React.FC = () => {
                   <div className="mt-2 text-xs text-slate-500 bg-slate-50 rounded-lg p-2 border border-slate-100 flex flex-wrap gap-x-4 gap-y-1">
                     {items.slice(0, 3).map((item, idx) => (
                       <span key={idx} className="truncate max-w-xs font-medium">
-                        • {item.quantity_ordered || item.quantity || 1}x {item.name || item.product_name || "Part"}
+                        • {item.quantity_ordered || item.quantity || 1}x {item.productName || item.name || item.product_name || "Part"}
                       </span>
                     ))}
                     {items.length > 3 && (

@@ -31,12 +31,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { getFriendlyErrorMessage } from "@/lib/error-utils";
 import { printInvoice, printCourierSlip } from "@/components/admin/InvoicePrint";
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
 import {
   getSalesmanCustomerIds,
+  isFieldMarketingOrder,
   isSalesmanFieldOrder,
 } from "@/lib/salesman-isolation";
 
@@ -74,22 +76,25 @@ const FieldMarketersPage = () => {
   const updateStatus = useUpdateOrderStatus();
 
   const [selectedSalesman, setSelectedSalesman] = useState<SalesmanProfile | null>(null);
+  const [mainTab, setMainTab] = useState<"salesmen" | "all_orders">("salesmen");
   const [searchTerm, setSearchTerm] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
   const [orderSearch, setOrderSearch] = useState("");
   const [detailTab, setDetailTab] = useState<"orders" | "shops">("orders");
 
-  // ─── Fetch all ERP staff who are salesmen ─────────────
-  const { data: salesmen = [], isLoading: loadingSalesmen } = useQuery<SalesmanProfile[]>({
+  // ─── Fetch all ERP users & roles for salesmen resolution ────────
+  const { data: erpStaffSnapshot, isLoading: loadingSalesmen } = useQuery<{
+    erpUsers: any[];
+    rolesByUserId: Map<string, string[]>;
+    salesUserIds: Set<string>;
+  }>({
     queryKey: ["field_marketers_list"],
     queryFn: async () => {
       try {
-        // Get all users with Salesman/Sales role
         const { data: userRolesData } = await supabase
           .from("erp_user_roles")
           .select("user_id, role_id, erp_roles(id, name)");
 
-        // Build a map of userId -> roles
         const rolesByUserId = new Map<string, string[]>();
         const salesUserIds = new Set<string>();
         if (userRolesData) {
@@ -106,67 +111,145 @@ const FieldMarketersPage = () => {
           }
         }
 
-        // Fetch ERP users
         const { data: erpUsersData } = await supabase
           .from("erp_users")
           .select("*")
           .order("created_at", { ascending: false });
 
-        if (!erpUsersData) return [];
-
-        // Also collect unique salesman_ids from orders that may not be in erp_users
-        const orderSalesmanIds = new Set<string>();
-        (allOrders || []).forEach((o: any) => {
-          if (o.salesman_id) orderSalesmanIds.add(o.salesman_id);
-        });
-
-        const result: SalesmanProfile[] = [];
-
-        for (const u of erpUsersData) {
-          const userRoles = rolesByUserId.get(u.id) || [];
-          const isSalesRole = salesUserIds.has(u.id);
-
-          // List users who have the Sales role
-          // If no staff has sales role assigned, fallback to non-admin staff
-          const isAdminOnly = userRoles.some((r) => r.toLowerCase() === "admin") && !isSalesRole;
-          if (isSalesRole || (salesUserIds.size === 0 && !isAdminOnly)) {
-            const rawEmail = u.email || "";
-            const isPhoneAuth = rawEmail.endsWith("@staff.local") || rawEmail.endsWith("@dealer.local");
-
-            result.push({
-              id: u.id,
-              full_name: u.full_name || "Unknown",
-              email: isPhoneAuth ? null : u.email,
-              phone: isPhoneAuth ? rawEmail.split("@")[0] : null,
-              is_active: u.is_active ?? true,
-              created_at: u.created_at,
-              roles: userRoles.length > 0 ? userRoles : ["Salesman"],
-            });
-          }
-        }
-
-        return result;
+        return {
+          erpUsers: erpUsersData || [],
+          rolesByUserId,
+          salesUserIds,
+        };
       } catch (err) {
         console.error("Error fetching field marketers:", err);
-        return [];
+        return {
+          erpUsers: [],
+          rolesByUserId: new Map(),
+          salesUserIds: new Set(),
+        };
       }
     },
   });
 
+  // Merge ERP sales staff with any salesman attribution present on field orders
+  const salesmen = useMemo<SalesmanProfile[]>(() => {
+    const erpUsers = erpStaffSnapshot?.erpUsers || [];
+    const rolesByUserId = erpStaffSnapshot?.rolesByUserId || new Map<string, string[]>();
+    const salesUserIds = erpStaffSnapshot?.salesUserIds || new Set<string>();
+
+    const fieldOrders = (allOrders || []).filter(isFieldMarketingOrder);
+    const orderSalesmanIds = new Set<string>();
+    const orderSalesmanNames = new Map<string, string>();
+    const unidSalesmanNames = new Set<string>();
+    for (const o of fieldOrders) {
+      if (o.salesman_id) {
+        orderSalesmanIds.add(o.salesman_id);
+        if (o.salesman_name && !orderSalesmanNames.has(o.salesman_id)) {
+          orderSalesmanNames.set(o.salesman_id, o.salesman_name);
+        }
+      } else if (o.salesman_name) {
+        unidSalesmanNames.add(String(o.salesman_name).toLowerCase().trim());
+      }
+    }
+
+    const result: SalesmanProfile[] = [];
+    const seenIds = new Set<string>();
+    const coveredNames = new Set<string>();
+
+    for (const u of erpUsers) {
+      const userRoles = rolesByUserId.get(u.id) || [];
+      const isSalesRole = salesUserIds.has(u.id);
+      const rawEmail = u.email || "";
+      const isPhoneAuth = rawEmail.endsWith("@staff.local") || rawEmail.endsWith("@dealer.local");
+      const phonePart = isPhoneAuth ? rawEmail.split("@")[0] : null;
+      const emailPrefix = rawEmail.split("@")[0]?.toLowerCase().trim();
+      const normFullName = (u.full_name || "").toLowerCase().trim();
+
+      const hasFieldOrders =
+        orderSalesmanIds.has(u.id) ||
+        (normFullName && unidSalesmanNames.has(normFullName)) ||
+        (emailPrefix && unidSalesmanNames.has(emailPrefix));
+      const isAdminOnly = userRoles.some((r) => r.toLowerCase() === "admin") && !isSalesRole;
+
+      if (isSalesRole || hasFieldOrders || (salesUserIds.size === 0 && !isAdminOnly)) {
+        result.push({
+          id: u.id,
+          full_name: u.full_name || orderSalesmanNames.get(u.id) || "Unknown",
+          email: isPhoneAuth ? null : u.email,
+          phone: phonePart,
+          is_active: u.is_active ?? true,
+          created_at: u.created_at,
+          roles: userRoles.length > 0 ? userRoles : ["Salesman"],
+        });
+        seenIds.add(u.id);
+        if (normFullName) coveredNames.add(normFullName);
+        if (emailPrefix) coveredNames.add(emailPrefix);
+      }
+    }
+
+    // Ensure salesmen who booked field orders never vanish even if missing from erp_users
+    for (const smId of orderSalesmanIds) {
+      if (seenIds.has(smId)) continue;
+      const sampleOrder = fieldOrders.find((o: any) => o.salesman_id === smId);
+      const rawName = orderSalesmanNames.get(smId) || sampleOrder?.salesman_name || "Field Rep";
+      const isPhoneLike = /^\+?\d{6,}$/.test(rawName.trim());
+      result.push({
+        id: smId,
+        full_name: rawName,
+        email: null,
+        phone: isPhoneLike ? rawName.trim() : null,
+        is_active: true,
+        created_at: sampleOrder?.created_at || null,
+        roles: ["Salesman"],
+      });
+      seenIds.add(smId);
+      coveredNames.add(rawName.toLowerCase().trim());
+    }
+
+    // Also include name-only attributions (if salesman_id column was missing/null in DB)
+    for (const normName of unidSalesmanNames) {
+      if (!normName || coveredNames.has(normName)) continue;
+      const sampleOrder = fieldOrders.find(
+        (o: any) => !o.salesman_id && (o.salesman_name || "").toLowerCase().trim() === normName
+      );
+      const displayName = sampleOrder?.salesman_name || normName;
+      const isPhoneLike = /^\+?\d{6,}$/.test(displayName.trim());
+      result.push({
+        id: `name:${normName}`,
+        full_name: displayName,
+        email: null,
+        phone: isPhoneLike ? displayName.trim() : null,
+        is_active: true,
+        created_at: sampleOrder?.created_at || null,
+        roles: ["Salesman"],
+      });
+      coveredNames.add(normName);
+    }
+
+    return result;
+  }, [erpStaffSnapshot, allOrders]);
+
+  const toSalesmanIdentity = (sm: { id: string; full_name?: string | null; phone?: string | null; email?: string | null }) => ({
+    id: sm.id,
+    name: sm.full_name,
+    aliases: [sm.phone, sm.email?.split("@")[0]],
+  });
+
   // ─── Helper: Resolve customer IDs belonging to a salesman ────────
-  const getProfileCustomerIds = (sm: { id: string; full_name?: string | null }) =>
+  const getProfileCustomerIds = (sm: { id: string; full_name?: string | null; phone?: string | null; email?: string | null }) =>
     getSalesmanCustomerIds({
-      identity: { id: sm.id, name: sm.full_name },
+      identity: toSalesmanIdentity(sm),
       customers,
       orders: allOrders,
     });
 
   // ─── Helper: Filter orders belonging to a salesman ───────────────
-  const getSalesmanOrders = (sm: { id: string; full_name?: string | null }) =>
+  const getSalesmanOrders = (sm: { id: string; full_name?: string | null; phone?: string | null; email?: string | null }) =>
     (allOrders || []).filter((o: any) =>
       isSalesmanFieldOrder({
         order: o,
-        identity: { id: sm.id, name: sm.full_name },
+        identity: toSalesmanIdentity(sm),
         customers,
       })
     );
@@ -242,15 +325,56 @@ const FieldMarketersPage = () => {
     );
   }, [salesmenWithStats, searchTerm]);
 
+  // ─── All Field Orders & Unassigned Field Orders ─────────
+  const allFieldOrders = useMemo(() => {
+    return (allOrders || []).filter(isFieldMarketingOrder);
+  }, [allOrders]);
+
+  const unassignedFieldOrders = useMemo(() => {
+    const claimedIds = new Set<string>();
+    for (const sm of salesmen) {
+      for (const o of getSalesmanOrders(sm)) {
+        claimedIds.add(o.id);
+      }
+    }
+    return allFieldOrders.filter((o: any) => !claimedIds.has(o.id));
+  }, [allFieldOrders, salesmen, customers]);
+
+  const filteredAllFieldOrders = useMemo(() => {
+    let list = allFieldOrders;
+    if (orderStatusFilter !== "all") {
+      list = list.filter((o: any) => (o.status || "").toLowerCase() === orderStatusFilter.toLowerCase());
+    } else if (!orderSearch.trim()) {
+      list = list.filter((o: any) => (o.status || "").toLowerCase() !== "delivered");
+    }
+    if (orderSearch.trim()) {
+      const q = orderSearch.toLowerCase();
+      list = list.filter(
+        (o: any) =>
+          o.order_number?.toLowerCase().includes(q) ||
+          o.customer_name?.toLowerCase().includes(q) ||
+          o.salesman_name?.toLowerCase().includes(q) ||
+          o.customer_phone?.includes(q) ||
+          o.contact_phone?.includes(q)
+      );
+    }
+    return list;
+  }, [allFieldOrders, orderStatusFilter, orderSearch]);
+
   // ─── Global KPIs ────────────────────────────────────
   const globalStats = useMemo(() => {
     const totalSalesmen = salesmenWithStats.length;
     const activeSalesmen = salesmenWithStats.filter((s) => s.is_active).length;
-    const totalFieldOrders = salesmenWithStats.reduce((sum, s) => sum + s.fieldOrders, 0);
-    const totalRevenue = salesmenWithStats.reduce((sum, s) => sum + s.totalRevenue, 0);
-    const totalPending = salesmenWithStats.reduce((sum, s) => sum + s.pendingCount, 0);
+    const totalFieldOrders = allFieldOrders.length;
+    const totalRevenue = allFieldOrders.reduce(
+      (sum: number, o: any) => sum + Number(o.total || o.total_amount || 0),
+      0
+    );
+    const totalPending = allFieldOrders.filter(
+      (o: any) => (o.status || "").toLowerCase() === "pending"
+    ).length;
     return { totalSalesmen, activeSalesmen, totalFieldOrders, totalRevenue, totalPending };
-  }, [salesmenWithStats]);
+  }, [salesmenWithStats, allFieldOrders]);
 
   // ─── Selected salesman's customer IDs, orders & shops ─────
   const selectedSalesmanCustomerIds = useMemo(() => {
@@ -262,10 +386,10 @@ const FieldMarketersPage = () => {
     if (!selectedSalesman) return [];
     let orders = getSalesmanOrders(selectedSalesman);
 
-    if (orderStatusFilter === "all") {
-      orders = orders.filter((o: any) => (o.status || "").toLowerCase() !== "delivered");
-    } else {
+    if (orderStatusFilter !== "all") {
       orders = orders.filter((o: any) => (o.status || "").toLowerCase() === orderStatusFilter.toLowerCase());
+    } else if (!orderSearch.trim()) {
+      orders = orders.filter((o: any) => (o.status || "").toLowerCase() !== "delivered");
     }
 
     if (orderSearch.trim()) {
@@ -274,6 +398,7 @@ const FieldMarketersPage = () => {
         (o: any) =>
           o.order_number?.toLowerCase().includes(q) ||
           o.customer_name?.toLowerCase().includes(q) ||
+          o.customer_phone?.includes(q) ||
           o.contact_phone?.includes(q)
       );
     }
@@ -323,6 +448,174 @@ const FieldMarketersPage = () => {
     link.click();
     document.body.removeChild(link);
     toast.success("Orders exported to CSV");
+  };
+
+  const renderFieldOrderCard = (order: any, showRepBadge = false) => {
+    const items = (order.items as any[]) || [];
+    const isField = order.order_source === "field_marketing" || order.order_number?.startsWith("SO-FLD-");
+    const orderLink =
+      order.type === "pos_receipt"
+        ? `/admin/pos/receipt/${order.id}`
+        : order.customer_group === "Dealer"
+        ? `/admin/dealer-orders/${order.id}`
+        : `/admin/orders/${order.id}`;
+
+    return (
+      <div
+        key={order.id}
+        className="bg-white rounded-xl border border-slate-200/80 p-4 sm:p-5 shadow-xs hover:border-blue-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Link
+              to={orderLink}
+              className="font-mono text-sm font-black text-slate-900 hover:text-blue-600 hover:underline tracking-tight"
+            >
+              {order.order_number}
+            </Link>
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                statusColors[order.status] || "bg-slate-100 text-slate-700 border-slate-200"
+              }`}
+            >
+              {order.status}
+            </span>
+            {isField && (
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Field Marketing
+              </span>
+            )}
+            {showRepBadge && (
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${
+                  order.salesman_name
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-slate-100 text-slate-600 border-slate-200"
+                }`}
+              >
+                <UserCheck className="w-3 h-3" />
+                <span>{order.salesman_name ? `Rep: ${order.salesman_name}` : "Unassigned Rep"}</span>
+              </span>
+            )}
+            {order.type === "pos_receipt" && (
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                POS
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-600 flex-wrap">
+            <span className="font-semibold text-slate-900">
+              {order.customer_name || "Walk-in"}
+            </span>
+            {(order.customer_phone || order.contact_phone) && (
+              <span className="text-slate-400 flex items-center gap-1">
+                <Phone className="w-3 h-3" />
+                <span>{order.customer_phone || order.contact_phone}</span>
+              </span>
+            )}
+            <span className="text-slate-400 flex items-center gap-1">
+              <Calendar className="w-3 h-3" />
+              <span>{new Date(order.created_at).toLocaleDateString("en-GB")}</span>
+            </span>
+          </div>
+
+          <div className="mt-2.5 text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100 space-y-1">
+            {items.length > 0 ? (
+              items.map((item: any, idx: number) => {
+                const qty = Number(item.quantity_ordered || item.quantity || 1);
+                const unitPrice = Number(item.unit_price ?? item.price ?? 0);
+                const lineTotal = Number(item.total_price ?? qty * unitPrice);
+                const itemName = item.productName || item.name || item.product_name || "Part";
+
+                return (
+                  <div key={item.id || idx} className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium text-slate-700">
+                      • {qty}x {itemName}
+                      {item.sku && (
+                        <span className="ml-1.5 text-[10px] font-mono text-slate-400">
+                          ({item.sku})
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold text-slate-800">
+                      OMR {lineTotal.toFixed(3)}
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <span className="text-slate-400 italic">No line items</span>
+            )}
+            {order.notes && (
+              <div className="pt-1 mt-1 border-t border-slate-200/70 text-[11px] text-slate-500">
+                Note: {order.notes}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+          <div className="text-left md:text-right">
+            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Amount</div>
+            <div className="text-lg font-black text-slate-900">
+              OMR {Number(order.total || order.total_amount || 0).toFixed(3)}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Link to={orderLink}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs h-8 px-2.5 gap-1 text-blue-700 bg-blue-50 hover:bg-blue-100 border-blue-200"
+                title="View Order Details"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">View</span>
+              </Button>
+            </Link>
+
+            <EditOrderDialog order={order} />
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => printInvoice(order)}
+              className="text-xs h-8 px-2.5 gap-1 text-slate-700 bg-white"
+              title="Print Invoice"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Invoice</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => printCourierSlip(order)}
+              className="text-xs h-8 px-2.5 gap-1 text-slate-700 bg-white"
+              title="Print Delivery Slip"
+            >
+              <Truck className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Slip</span>
+            </Button>
+
+            <div className="w-36">
+              <SearchableSelect
+                options={statuses.map((s) => ({
+                  value: s,
+                  label: s.charAt(0).toUpperCase() + s.slice(1),
+                }))}
+                value={order.status}
+                onValueChange={(val) => handleStatusChange(order.id, val)}
+                searchPlaceholder="Search status..."
+                className="h-8 text-xs font-semibold bg-white text-slate-700"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   // ═══════════════════════════════════════════════════
@@ -593,124 +886,9 @@ const FieldMarketersPage = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {selectedSalesmanOrders.map((order: any) => {
-              const items = (order.items as any[]) || [];
-              const isField = order.order_source === "field_marketing";
-
-              return (
-                <div
-                  key={order.id}
-                  className="bg-white rounded-xl border border-slate-200/80 p-4 sm:p-5 shadow-xs hover:border-blue-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
-                >
-                  {/* Order Details */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="font-mono text-sm font-black text-slate-900 tracking-tight">
-                        {order.order_number}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                          statusColors[order.status] || "bg-slate-100 text-slate-700 border-slate-200"
-                        }`}
-                      >
-                        {order.status}
-                      </span>
-                      {isField && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Field Marketing
-                        </span>
-                      )}
-                      {order.type === "pos_receipt" && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
-                          POS
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-600 flex-wrap">
-                      <span className="font-semibold text-slate-900">
-                        {order.customer_name || "Walk-in"}
-                      </span>
-                      {order.customer_phone && (
-                        <span className="text-slate-400 flex items-center gap-1">
-                          <Phone className="w-3 h-3" />
-                          <span>{order.customer_phone}</span>
-                        </span>
-                      )}
-                      <span className="text-slate-400 flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        <span>{new Date(order.created_at).toLocaleDateString("en-GB")}</span>
-                      </span>
-                    </div>
-
-                    {/* Items preview */}
-                    <div className="mt-2 text-xs text-slate-500 bg-slate-50 rounded-lg p-2 border border-slate-100 flex flex-wrap gap-x-4 gap-y-1">
-                      {items.slice(0, 3).map((item: any, idx: number) => (
-                        <span key={idx} className="truncate max-w-xs font-medium">
-                          • {item.quantity_ordered || item.quantity || 1}x {item.name || item.productName || "Part"}
-                        </span>
-                      ))}
-                      {items.length > 3 && (
-                        <span className="text-blue-600 font-semibold text-[11px]">+{items.length - 3} more</span>
-                      )}
-                      {items.length === 0 && <span className="text-slate-400 italic">No line items</span>}
-                    </div>
-                  </div>
-
-                  {/* Amount & Actions */}
-                  <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
-                    <div className="text-left md:text-right">
-                      <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Amount</div>
-                      <div className="text-lg font-black text-slate-900">
-                        OMR {Number(order.total || order.total_amount || 0).toFixed(3)}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <EditOrderDialog order={order} />
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => printInvoice(order)}
-                        className="text-xs h-8 px-2.5 gap-1 text-slate-700 bg-white"
-                        title="Print Invoice"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Invoice</span>
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => printCourierSlip(order)}
-                        className="text-xs h-8 px-2.5 gap-1 text-slate-700 bg-white"
-                        title="Print Delivery Slip"
-                      >
-                        <Truck className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Slip</span>
-                      </Button>
-
-                      {/* Status change dropdown */}
-                      <div className="w-36">
-                        <SearchableSelect
-                          options={statuses.map((s) => ({
-                            value: s,
-                            label: s.charAt(0).toUpperCase() + s.slice(1),
-                          }))}
-                          value={order.status}
-                          onValueChange={(val) => handleStatusChange(order.id, val)}
-                          searchPlaceholder="Search status..."
-                          className="h-8 text-xs font-semibold bg-white text-slate-700"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            </div>
-          )}
+            {selectedSalesmanOrders.map((order: any) => renderFieldOrderCard(order, false))}
+          </div>
+        )}
         </div>
       )}
     </div>
@@ -785,21 +963,122 @@ const FieldMarketersPage = () => {
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-3 sm:p-4 shadow-xs">
-        <div className="relative w-full md:w-80">
+      {/* Main View Switcher & Search */}
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setMainTab("salesmen")}
+            className={`px-3.5 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              mainTab === "salesmen"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Salesmen ({filteredSalesmen.length})</span>
+          </button>
+          <button
+            onClick={() => setMainTab("all_orders")}
+            className={`px-3.5 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${
+              mainTab === "all_orders"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            <span>All Field Orders ({allFieldOrders.length})</span>
+          </button>
+        </div>
+
+        <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <Input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search salesman by name, phone, email..."
+            value={mainTab === "salesmen" ? searchTerm : orderSearch}
+            onChange={(e) =>
+              mainTab === "salesmen"
+                ? setSearchTerm(e.target.value)
+                : setOrderSearch(e.target.value)
+            }
+            placeholder={
+              mainTab === "salesmen"
+                ? "Search salesman by name, phone, email..."
+                : "Search field order #, shop, rep..."
+            }
             className="pl-9 h-9 text-xs bg-slate-50 border-slate-200"
           />
         </div>
       </div>
 
-      {/* Salesmen Cards Grid */}
-      {loadingSalesmen || loadingOrders ? (
+      {/* Unassigned Field Orders Banner (catches legacy/unattributed SO-FLD-* orders) */}
+      {unassignedFieldOrders.length > 0 && mainTab === "salesmen" && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-amber-900">
+            <span className="font-bold">
+              {unassignedFieldOrders.length} field order{unassignedFieldOrders.length > 1 ? "s" : ""}
+            </span>{" "}
+            without salesman attribution saved in database (e.g.{" "}
+            <span className="font-mono font-bold">{unassignedFieldOrders[0]?.order_number}</span>).
+            Open <strong>All Field Orders</strong> to inspect and manage them.
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setMainTab("all_orders")}
+            className="text-xs h-8 bg-white border-amber-300 text-amber-900 hover:bg-amber-100 shrink-0 font-semibold"
+          >
+            View All Field Orders ({allFieldOrders.length})
+          </Button>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {mainTab === "all_orders" ? (
+        <div className="space-y-4">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              onClick={() => setOrderStatusFilter("all")}
+              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
+                orderStatusFilter === "all"
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              Active Orders
+            </button>
+            {statuses.map((s) => (
+              <button
+                key={s}
+                onClick={() => setOrderStatusFilter(s)}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border uppercase tracking-wider transition-all ${
+                  orderStatusFilter === s
+                    ? s === "delivered"
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-blue-600 text-white border-blue-600"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          {loadingOrders ? (
+            <div className="p-12 text-center text-slate-400 text-sm">Loading field orders...</div>
+          ) : filteredAllFieldOrders.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">
+              <ShoppingCart className="w-8 h-8 text-blue-500 mx-auto mb-2" />
+              <h3 className="text-base font-bold text-slate-800">No Field Orders Found</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                {orderSearch ? "No field orders match your search." : "No field marketing orders found in this status."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredAllFieldOrders.map((order: any) => renderFieldOrderCard(order, true))}
+            </div>
+          )}
+        </div>
+      ) : loadingSalesmen || loadingOrders ? (
         <div className="p-12 text-center text-slate-400 text-sm">Loading field marketers...</div>
       ) : filteredSalesmen.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-xs">

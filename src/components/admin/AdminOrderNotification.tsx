@@ -18,6 +18,13 @@ import { toast } from "sonner";
 import { useOrders } from "@/hooks/useDatabase";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  detectNewOrders,
+  getUnreadNotificationOrders,
+  isFieldOrderNotification,
+  readNotifiedOrderIds,
+  recordNotifiedOrderId,
+} from "@/lib/admin-notifications";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -68,7 +75,7 @@ const formatTimeAgo = (dateStr?: string) => {
 export const AdminOrderNotification = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: orders = [] } = useOrders();
+  const { data: orders = [], isLoading } = useOrders();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"new" | "today" | "all">("new");
 
@@ -100,8 +107,61 @@ export const AdminOrderNotification = () => {
     }
   });
 
-  const prevOrderCountRef = useRef<number>(orders.length);
-  const isFirstRender = useRef(true);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const notifiedOrderIdsRef = useRef<Set<string>>(readNotifiedOrderIds());
+
+  const showOrderToast = (order: {
+    id: string;
+    order_number?: string;
+    customer_name?: string;
+    customer_group?: string;
+    salesman_name?: string | null;
+    order_source?: string | null;
+    type?: string;
+    total?: number | string;
+  }) => {
+    if (!order?.id || notifiedOrderIdsRef.current.has(order.id)) {
+      return;
+    }
+
+    notifiedOrderIdsRef.current.add(order.id);
+    recordNotifiedOrderId(order.id);
+    playChime();
+
+    const isPos = order.type === "pos_receipt";
+    const isField = isFieldOrderNotification(order);
+    const isDealer = order.customer_group === "Dealer";
+    const orderNum = order.order_number || order.id.slice(0, 8);
+
+    const title = isPos
+      ? `🛒 New POS Sale: ${orderNum}`
+      : isField
+      ? `🔔 New Field Salesman Order: ${orderNum}`
+      : `🔔 New ${isDealer ? "Dealer" : "Customer"} Order: ${orderNum}`;
+
+    const descParts = [
+      order.customer_name || (isPos ? "POS Transaction" : "Customer"),
+      order.salesman_name ? `Rep: ${order.salesman_name}` : null,
+      order.total !== undefined ? `OMR ${Number(order.total || 0).toFixed(3)}` : null,
+    ].filter(Boolean);
+
+    toast.info(title, {
+      id: `order-notif-${order.id}`,
+      description: descParts.join(" • ") || "Click notification bell to view details",
+      action: {
+        label: "View",
+        onClick: () => {
+          markAsRead(order.id);
+          const link = isPos
+            ? `/admin/pos/receipt/${order.id}`
+            : isDealer
+            ? `/admin/dealer-orders/${order.id}`
+            : `/admin/orders/${order.id}`;
+          navigate(link);
+        },
+      },
+    });
+  };
 
   // Mark individual order as read in state & localStorage
   const markAsRead = (id: string) => {
@@ -151,11 +211,21 @@ export const AdminOrderNotification = () => {
         { event: "INSERT", schema: "public", table: "sales_orders" },
         (payload) => {
           queryClient.invalidateQueries({ queryKey: ["orders"] });
-          playChime();
-          const orderNum = payload.new?.so_number || "New Order";
-          toast.info(`🔔 New Sales Order Received: ${orderNum}`, {
-            description: "Click notification bell to view details",
-          });
+          const row = payload.new as any;
+          if (row?.id) {
+            if (knownOrderIdsRef.current) {
+              knownOrderIdsRef.current.add(row.id);
+            }
+            showOrderToast({
+              id: row.id,
+              order_number: row.so_number || "New Order",
+              customer_name: row.salesman_name ? `Field Order` : "Sales Order",
+              salesman_name: row.salesman_name,
+              order_source: row.order_source,
+              type: "sales_order",
+              total: row.total_amount,
+            });
+          }
         }
       )
       .on(
@@ -163,11 +233,20 @@ export const AdminOrderNotification = () => {
         { event: "INSERT", schema: "public", table: "pos_receipts" },
         (payload) => {
           queryClient.invalidateQueries({ queryKey: ["orders"] });
-          playChime();
-          const receiptNum = payload.new?.receipt_number || "New POS Sale";
-          toast.info(`🛒 New POS Sale: ${receiptNum}`, {
-            description: "New transaction completed in POS",
-          });
+          const row = payload.new as any;
+          if (row?.id) {
+            if (knownOrderIdsRef.current) {
+              knownOrderIdsRef.current.add(row.id);
+            }
+            showOrderToast({
+              id: row.id,
+              order_number: row.receipt_number || "New POS Sale",
+              customer_name: row.walk_in_customer_name || "POS Sale",
+              salesman_name: row.salesman_name,
+              type: "pos_receipt",
+              total: row.total_amount,
+            });
+          }
         }
       )
       .subscribe();
@@ -177,42 +256,19 @@ export const AdminOrderNotification = () => {
     };
   }, [queryClient]);
 
-  // Audio alert and toast when order count increments during session
+  // Audio alert and toast only for genuinely new orders (never for initial load or previous orders)
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      prevOrderCountRef.current = orders.length;
-      return;
-    }
+    const { nextKnownIds, newOrders } = detectNewOrders({
+      orders,
+      knownOrderIds: knownOrderIdsRef.current,
+      isLoading,
+    });
+    knownOrderIdsRef.current = nextKnownIds;
 
-    if (orders.length > prevOrderCountRef.current) {
-      const latestOrder = orders[0];
-      if (latestOrder) {
-        playChime();
-        const isDealer = latestOrder.customer_group === "Dealer";
-        toast.info(
-          `🔔 New ${isDealer ? "Dealer" : "Customer"} Order: ${latestOrder.order_number}`,
-          {
-            description: `${latestOrder.customer_name} • OMR ${Number(latestOrder.total || 0).toFixed(3)}`,
-            action: {
-              label: "View",
-              onClick: () => {
-                markAsRead(latestOrder.id);
-                const link =
-                  latestOrder.type === "pos_receipt"
-                    ? `/admin/pos/receipt/${latestOrder.id}`
-                    : isDealer
-                    ? `/admin/dealer-orders/${latestOrder.id}`
-                    : `/admin/orders/${latestOrder.id}`;
-                navigate(link);
-              },
-            },
-          }
-        );
-      }
+    if (newOrders.length > 0) {
+      newOrders.forEach((order) => showOrderToast(order));
     }
-    prevOrderCountRef.current = orders.length;
-  }, [orders, navigate]);
+  }, [orders, isLoading]);
 
   // Orders filtered by today
   const todayOrders = useMemo(() => {
@@ -229,20 +285,15 @@ export const AdminOrderNotification = () => {
 
   // Only real, new incoming orders created after lastReadTime and not yet marked as read
   const unreadOrders = useMemo(() => {
-    return orders.filter((o) => {
-      if (readOrderIds.has(o.id)) return false;
-
-      const orderTime = new Date(o.created_at || 0).getTime();
-      if (orderTime <= lastReadTime) return false;
-
-      const st = (o.status || "").toLowerCase();
-      if (["cancelled", "void", "draft"].includes(st)) return false;
-
-      return true;
+    return getUnreadNotificationOrders({
+      orders,
+      readOrderIds,
+      lastReadTime,
     });
   }, [orders, readOrderIds, lastReadTime]);
 
   const unreadCount = unreadOrders.length;
+  const unreadIdSet = useMemo(() => new Set(unreadOrders.map((o) => o.id)), [unreadOrders]);
 
   // Items to display based on activeTab
   const displayList = useMemo(() => {
@@ -396,11 +447,10 @@ export const AdminOrderNotification = () => {
         <div className="max-h-[340px] overflow-y-auto divide-y divide-gray-100">
           {displayList.length > 0 ? (
             displayList.map((order) => {
-              const isUnread =
-                !readOrderIds.has(order.id) &&
-                new Date(order.created_at || 0).getTime() > lastReadTime;
+              const isUnread = unreadIdSet.has(order.id);
               const isDealer = order.customer_group === "Dealer";
               const isPos = order.type === "pos_receipt";
+              const isField = isFieldOrderNotification(order);
 
               return (
                 <div
@@ -413,14 +463,16 @@ export const AdminOrderNotification = () => {
                   {/* Status Indicator Icon */}
                   <div
                     className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                      isDealer
+                      isField
+                        ? "bg-emerald-100 text-emerald-700"
+                        : isDealer
                         ? "bg-purple-100 text-purple-700"
                         : isPos
                         ? "bg-amber-100 text-amber-700"
                         : "bg-blue-100 text-blue-700"
                     }`}
                   >
-                    {isDealer ? (
+                    {isField || isDealer ? (
                       <Store className="w-4 h-4" />
                     ) : isPos ? (
                       <Receipt className="w-4 h-4" />
@@ -438,12 +490,14 @@ export const AdminOrderNotification = () => {
                         </span>
                         <span
                           className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${
-                            isDealer
+                            isField
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : isDealer
                               ? "bg-purple-50 text-purple-700 border-purple-200"
                               : "bg-blue-50 text-blue-700 border-blue-200"
                           }`}
                         >
-                          {isDealer ? "Dealer" : "Customer"}
+                          {isField ? "Salesman" : isDealer ? "Dealer" : "Customer"}
                         </span>
                       </div>
                       <span className="text-[10px] text-gray-400 shrink-0">
@@ -453,6 +507,11 @@ export const AdminOrderNotification = () => {
 
                     <div className="text-xs text-gray-700 truncate mt-0.5 font-medium">
                       {order.customer_name || "Walk-in Customer"}
+                      {order.salesman_name && (
+                        <span className="text-[10px] text-emerald-700 font-semibold ml-1.5">
+                          • Rep: {order.salesman_name}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] mt-1 pt-1 border-t border-gray-100/60">

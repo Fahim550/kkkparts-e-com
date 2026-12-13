@@ -227,6 +227,7 @@ export const FieldOrderDialog = ({
         discount_amount: "0",
         tax_amount: "0",
         status: "pending",
+        notes: orderNotes.trim() || undefined,
         salesman_id: currentSalesmanId,
         salesman_name: currentSalesmanName,
         order_source: "field_marketing",
@@ -255,6 +256,7 @@ export const FieldOrderDialog = ({
           customer_id: selectedCustomerId,
           customer_name: selectedCustomer?.name,
           total: totalAmount,
+          notes: orderNotes.trim(),
           created_at: new Date().toISOString()
         };
         localStorage.setItem("salesman_orders_cache", JSON.stringify(cache));

@@ -1,6 +1,7 @@
 export interface SalesmanIdentity {
   id?: string | null;
   name?: string | null;
+  aliases?: Array<string | null | undefined>;
 }
 
 export interface SalesmanOrderCacheEntry {
@@ -36,6 +37,17 @@ export function readSalesmanOrdersCache(): Record<string, SalesmanOrderCacheEntr
   }
 }
 
+function getNormalizedNames(identity: SalesmanIdentity): Set<string> {
+  const names = new Set<string>();
+  const primary = normalizeSalesmanName(identity.name);
+  if (primary) names.add(primary);
+  for (const alias of identity.aliases || []) {
+    const norm = normalizeSalesmanName(alias);
+    if (norm) names.add(norm);
+  }
+  return names;
+}
+
 /**
  * Checks whether a record (order, customer, or cache entry) belongs to the given salesman.
  * When `salesman_id` is present on the record, ownership is strictly determined by ID so
@@ -47,14 +59,14 @@ export function isSameSalesman(
 ): boolean {
   if (!entity) return false;
   const repId = identity.id || "";
-  const repName = normalizeSalesmanName(identity.name);
+  const repNames = getNormalizedNames(identity);
 
   if (entity.salesman_id) {
     return Boolean(repId) && entity.salesman_id === repId;
   }
 
   if (entity.salesman_name) {
-    return Boolean(repName) && normalizeSalesmanName(entity.salesman_name) === repName;
+    return repNames.has(normalizeSalesmanName(entity.salesman_name));
   }
 
   return false;
@@ -66,7 +78,7 @@ function isAssignedToAnotherSalesman(
 ): boolean {
   if (!entity) return false;
   const repId = identity.id || "";
-  const repName = normalizeSalesmanName(identity.name);
+  const repNames = getNormalizedNames(identity);
 
   if (entity.salesman_id) {
     return Boolean(repId) ? entity.salesman_id !== repId : true;
@@ -74,7 +86,7 @@ function isAssignedToAnotherSalesman(
 
   if (entity.salesman_name) {
     const entityName = normalizeSalesmanName(entity.salesman_name);
-    return Boolean(repName) ? entityName !== repName : Boolean(entityName);
+    return repNames.size > 0 ? !repNames.has(entityName) : Boolean(entityName);
   }
 
   return false;

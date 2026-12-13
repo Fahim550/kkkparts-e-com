@@ -166,14 +166,45 @@ export const useOrders = () =>
         `);
 
       let combined: any[] = [];
-      
-      if (!salesError && salesData) {
+      let resolvedSalesData = salesData;
+
+      if (salesError) {
+        console.warn("Primary sales_orders query failed, falling back to basic query:", salesError);
+        const { data: fallbackSales, error: fallbackErr } = await supabase
+          .from("sales_orders")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (!fallbackErr && fallbackSales) {
+          const orderIds = fallbackSales.map((o: any) => o.id).filter(Boolean);
+          const { data: fallbackItems } = orderIds.length > 0
+            ? await supabase
+                .from("sales_order_items")
+                .select("*, product_variations(sku, products(name))")
+                .in("sales_order_id", orderIds)
+            : { data: [] as any[] };
+
+          const itemsByOrder = new Map<string, any[]>();
+          (fallbackItems || []).forEach((item: any) => {
+            const list = itemsByOrder.get(item.sales_order_id) || [];
+            list.push(item);
+            itemsByOrder.set(item.sales_order_id, list);
+          });
+
+          resolvedSalesData = fallbackSales.map((o: any) => ({
+            ...o,
+            sales_order_items: itemsByOrder.get(o.id) || [],
+          }));
+        }
+      }
+
+      if (resolvedSalesData) {
         let localCache: Record<string, any> = {};
         try {
           localCache = JSON.parse(localStorage.getItem("salesman_orders_cache") || "{}");
         } catch {}
 
-        const mappedSales = salesData.map((o: any) => {
+        const mappedSales = resolvedSalesData.map((o: any) => {
           const cached = localCache[o.so_number];
           const isFld = o.so_number?.startsWith("SO-FLD-");
 
@@ -181,8 +212,10 @@ export const useOrders = () =>
             id: o.id,
             order_number: o.so_number,
             customer_id: o.customer_id || cached?.customer_id || null,
-            status: o.status.toLowerCase(),
-            created_at: o.order_date || o.created_at,
+            status: (o.status || "pending").toLowerCase(),
+            created_at: o.created_at || o.order_date,
+            order_date: o.order_date || null,
+            updated_at: o.updated_at || o.created_at || o.order_date || null,
             customer_name: o.customers?.name || cached?.customer_name || "Customer",
             customer_email: o.customers?.contact_email || "",
             customer_phone: o.customers?.contact_phone || "",
@@ -200,7 +233,7 @@ export const useOrders = () =>
               id: i.id,
               variation_id: i.variation_id,
               product_variation_id: i.variation_id,
-              productName: i.product_variations?.products?.name || "Item",
+              productName: i.product_variations?.products?.name || i.product_name || i.product_variations?.sku || "Item",
               sku: i.product_variations?.sku || "",
               size: "",
               color: "",
@@ -339,9 +372,12 @@ export const useAddOrder = () => {
         }
       }
 
+      const now = new Date();
+      const localOrderDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
       const salesOrderPayload: any = {
         so_number: (order as any).order_number || `SO-${Date.now()}`,
-        order_date: new Date().toISOString().split("T")[0],
+        order_date: localOrderDate,
         total_amount: Number((order as any).total || 0),
         status: (order as any).status || "pending",
         customer_id: validCustomerId || "00000000-0000-0000-0000-000000000000",
@@ -424,10 +460,13 @@ export const useAddOrder = () => {
         salesOrderData = fetchedData;
       }
       
-      const insertedOrderId = salesOrderData?.id; 
+      const insertedOrderId = salesOrderData?.id;
 
       // Insert items if they exist
       const orderItems = (order as any).items || [];
+      if (orderItems.length > 0 && !insertedOrderId) {
+        throw new Error("Order header was created, but order ID could not be resolved to save line items.");
+      }
       if (orderItems.length > 0 && insertedOrderId) {
         // We need a uom_id since it's required by the schema
         const { data: uomData } = await supabase.from("units_of_measure").select("id").limit(1).maybeSingle();
