@@ -54,6 +54,7 @@ export const ErpStaffManager = () => {
   const queryClient = useQueryClient();
   const { user: currentUser, refreshRoles } = useAdminAuth();
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | "salesman" | "admin" | "other">("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [modalTab, setModalTab] = useState<"new" | "existing">("new");
 
@@ -420,7 +421,32 @@ export const ErpStaffManager = () => {
     },
   });
 
+  const staffStats = {
+    total: staffList.length,
+    salesmen: staffList.filter((s) =>
+      s.roles.some((r) => ["sales", "salesman"].includes(r.name.toLowerCase())),
+    ).length,
+    admins: staffList.filter((s) =>
+      s.roles.some((r) => r.name.toLowerCase() === "admin"),
+    ).length,
+    active: staffList.filter((s) => s.is_active !== false).length,
+  };
+
   const filteredStaff = staffList.filter((s) => {
+    if (roleFilter === "salesman") {
+      const hasSales = s.roles.some((r) =>
+        ["sales", "salesman"].includes(r.name.toLowerCase()),
+      );
+      if (!hasSales) return false;
+    } else if (roleFilter === "admin") {
+      if (!s.roles.some((r) => r.name.toLowerCase() === "admin")) return false;
+    } else if (roleFilter === "other") {
+      const isSalesOrAdmin = s.roles.some((r) =>
+        ["admin", "sales", "salesman"].includes(r.name.toLowerCase()),
+      );
+      if (isSalesOrAdmin) return false;
+    }
+
     if (!search.trim()) return true;
     const term = search.toLowerCase();
     return (
@@ -432,29 +458,35 @@ export const ErpStaffManager = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-card p-6 rounded-2xl border shadow-xs">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Shield className="w-5 h-5 text-primary" />
-            ERP Staff & Role Permissions
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Create staff with mobile number and password, and assign roles (Salesman, Admin, etc.).
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Shield className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 leading-tight">
+              ERP Staff &amp; Role Permissions
+            </h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Create staff accounts with mobile login IDs and control portal access roles
+            </p>
+          </div>
         </div>
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
+            <Button size="sm" className="h-9 px-4 gap-1.5 text-xs font-semibold rounded-lg shrink-0">
               <Plus className="w-4 h-4" />
               Add Staff Member
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent className="sm:max-w-lg rounded-xl">
             <DialogHeader>
-              <DialogTitle className="text-xl font-bold">Add ERP Staff Member</DialogTitle>
+              <DialogTitle className="text-lg font-semibold text-slate-900">
+                Add ERP Staff Member
+              </DialogTitle>
             </DialogHeader>
 
             <Tabs
@@ -645,76 +677,137 @@ export const ErpStaffManager = () => {
         </Dialog>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex items-center gap-2 bg-card border rounded-xl px-3 py-2 max-w-md">
-        <Search className="w-4 h-4 text-muted-foreground" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, mobile, or role..."
-          className="w-full bg-transparent border-none text-sm outline-hidden"
-        />
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+          <div className="text-xs font-medium text-slate-500">Total staff</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+            {staffStats.total}
+          </div>
+          <div className="text-xs text-slate-400 mt-0.5">Registered accounts</div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+          <div className="text-xs font-medium text-slate-500">Sales representatives</div>
+          <div className="text-2xl font-semibold tabular-nums text-emerald-700 mt-1">
+            {staffStats.salesmen}
+          </div>
+          <div className="text-xs text-slate-400 mt-0.5">Field portal access</div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+          <div className="text-xs font-medium text-slate-500">Administrators</div>
+          <div className="text-2xl font-semibold tabular-nums text-blue-700 mt-1">
+            {staffStats.admins}
+          </div>
+          <div className="text-xs text-slate-400 mt-0.5">Full ERP access</div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+          <div className="text-xs font-medium text-slate-500">Active accounts</div>
+          <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+            {staffStats.active}
+          </div>
+          <div className="text-xs text-slate-400 mt-0.5">Enabled for login</div>
+        </div>
+      </div>
+
+      {/* Search & Role Filters Toolbar */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, mobile, or role"
+            className="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition-colors"
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {[
+            { id: "all", label: `All (${staffList.length})` },
+            { id: "salesman", label: `Salesman (${staffStats.salesmen})` },
+            { id: "admin", label: `Admin (${staffStats.admins})` },
+            { id: "other", label: "Operations" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setRoleFilter(tab.id as any)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                roleFilter === tab.id
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Staff Table */}
       {isLoading ? (
-        <div className="py-12 flex justify-center items-center">
-          <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
-          <span className="text-sm text-muted-foreground">Loading staff members...</span>
+        <div className="py-12 bg-white border border-slate-200/80 rounded-xl flex justify-center items-center">
+          <Loader2 className="w-5 h-5 animate-spin text-slate-500 mr-2" />
+          <span className="text-sm text-slate-500">Loading staff members...</span>
         </div>
       ) : filteredStaff.length === 0 ? (
-        <div className="text-center py-12 bg-card border rounded-2xl p-8">
-          <UserIcon className="w-12 h-12 text-muted-foreground/40 mx-auto mb-3" />
-          <h3 className="font-semibold text-foreground text-base">No staff members found</h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-            Click "Add Staff Member" above to create an account with a mobile number and assign the Salesman role.
+        <div className="text-center py-12 bg-white border border-slate-200/80 rounded-xl p-8">
+          <UserIcon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+          <h3 className="font-semibold text-slate-900 text-base">No staff members found</h3>
+          <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+            {search || roleFilter !== "all"
+              ? "Try adjusting your search or role filter."
+              : "Click Add Staff Member to create an account and assign an ERP role."}
           </p>
         </div>
       ) : (
-        <div className="bg-card border rounded-2xl overflow-hidden shadow-xs">
+        <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-secondary/40 border-b text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-medium text-slate-500">
                 <tr>
-                  <th className="py-3.5 px-4">Staff Member</th>
-                  <th className="py-3.5 px-4">Mobile / Login ID</th>
-                  <th className="py-3.5 px-4">Current Role</th>
-                  <th className="py-3.5 px-4">Change Role</th>
-                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3 px-4">Staff member</th>
+                  <th className="py-3 px-4">Mobile / Login ID</th>
+                  <th className="py-3 px-4">Current role</th>
+                  <th className="py-3 px-4">Change role</th>
+                  <th className="py-3 px-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-slate-100">
                 {filteredStaff.map((staff) => {
                   const currentRoleName = staff.roles[0]?.name || "None";
-                  const isSales =
-                    currentRoleName.toLowerCase() === "sales" ||
-                    currentRoleName.toLowerCase() === "salesman";
-                  const isAdminRole = currentRoleName.toLowerCase() === "admin";
 
                   return (
-                    <tr key={staff.id} className="hover:bg-secondary/20 transition-colors">
-                      <td className="py-4 px-4 font-medium text-foreground">
-                        {staff.full_name || "Unnamed Staff"}
+                    <tr key={staff.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-semibold shrink-0">
+                            {(staff.full_name || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <span className="font-medium text-slate-900">
+                            {staff.full_name || "Unnamed Staff"}
+                          </span>
+                        </div>
                       </td>
 
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         {staff.phone ? (
-                          <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-foreground">
-                            <Phone className="w-3.5 h-3.5 text-primary" />
+                          <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-slate-700 tabular-nums">
+                            <Phone className="w-3.5 h-3.5 text-slate-400" />
                             {staff.phone}
                           </div>
                         ) : staff.email ? (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Mail className="w-3.5 h-3.5" />
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                            <Mail className="w-3.5 h-3.5 text-slate-400" />
                             {staff.email}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
+                          <span className="text-xs text-slate-400">—</span>
                         )}
                       </td>
 
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         <div className="flex flex-wrap gap-1">
                           {(staff.roles.length > 0 ? staff.roles : [{ id: "none", name: "None" }]).map((role) => {
                             const rName = role.name || "None";
@@ -726,10 +819,10 @@ export const ErpStaffManager = () => {
                                 variant="outline"
                                 className={
                                   rAdmin
-                                    ? "bg-blue-50 text-blue-700 border-blue-200 font-semibold"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200 font-medium text-xs"
                                     : rSales
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
-                                    : "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-medium text-xs"
+                                    : "bg-slate-100 text-slate-700 border-slate-200 font-medium text-xs"
                                 }
                               >
                                 {rSales ? "Salesman" : rName}
@@ -739,8 +832,8 @@ export const ErpStaffManager = () => {
                         </div>
                       </td>
 
-                      <td className="py-4 px-4">
-                        <div className="max-w-[200px]">
+                      <td className="py-3.5 px-4">
+                        <div className="max-w-[190px]">
                           <Select
                             value={
                               staff.roles[0]?.id ||
@@ -757,8 +850,8 @@ export const ErpStaffManager = () => {
                               })
                             }
                           >
-                            <SelectTrigger className="h-8 text-xs">
-                              <SelectValue placeholder="Select Role" />
+                            <SelectTrigger className="h-8 text-xs bg-white border-slate-200">
+                              <SelectValue placeholder="Select role" />
                             </SelectTrigger>
                             <SelectContent>
                               {roles.map((r) => (
@@ -771,14 +864,16 @@ export const ErpStaffManager = () => {
                         </div>
                       </td>
 
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         {staff.is_active !== false ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Active
+                          <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Active
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs text-red-500 font-medium">
-                            <XCircle className="w-3.5 h-3.5" /> Suspended
+                          <span className="inline-flex items-center gap-1.5 text-xs text-rose-600 font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            Suspended
                           </span>
                         )}
                       </td>

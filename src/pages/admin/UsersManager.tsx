@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Calendar,
   CreditCard,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   MapPin,
@@ -22,9 +24,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { createClient } from "@supabase/supabase-js";
 import { ErpStaffManager } from "@/components/admin/ErpStaffManager";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -48,6 +52,8 @@ const UsersManager = () => {
   const confirm = useConfirm();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"staff" | "dealers">("staff");
+  const [approvalFilter, setApprovalFilter] = useState<"all" | "approved" | "pending">("all");
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newDealerData, setNewDealerData] = useState({
@@ -258,12 +264,26 @@ const UsersManager = () => {
     createDealerMutation.mutate(newDealerData);
   };
 
+  const dealerStats = {
+    total: users.length,
+    approved: users.filter((u) => Boolean(u.is_approved)).length,
+    pending: users.filter((u) => !u.is_approved).length,
+    areas: new Set(users.map((u) => (u.area || "").trim().toLowerCase()).filter(Boolean)).size,
+  };
+
+  const togglePasswordReveal = (id: string) => {
+    setRevealedPasswords((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const searchTerms = search
     .toLowerCase()
     .split(" ")
     .filter((term) => term.trim() !== "");
 
   const filtered = users.filter((u) => {
+    if (approvalFilter === "approved" && !u.is_approved) return false;
+    if (approvalFilter === "pending" && u.is_approved) return false;
+
     if (searchTerms.length === 0) return true;
 
     const searchableText = [
@@ -271,6 +291,7 @@ const UsersManager = () => {
       u.email,
       u.area,
       u.phone,
+      u.license_number,
       u.sponsored_details,
     ]
       .filter(Boolean)
@@ -281,366 +302,434 @@ const UsersManager = () => {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Top Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b pb-3">
-        <button
-          onClick={() => setActiveTab("staff")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === "staff"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-          }`}
-        >
-          <Shield className="w-4 h-4" />
-          ERP Staff & Roles
-        </button>
-        <button
-          onClick={() => setActiveTab("dealers")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === "dealers"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          Wholesale Dealers
-        </button>
+    <div className="space-y-5">
+      {/* Shared Page Header & Tab Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
+            Staff &amp; Dealers Management
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Manage internal ERP access roles and wholesale B2B dealer accounts
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab("staff")}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === "staff"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5" />
+            <span>ERP Staff &amp; Roles</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("dealers")}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === "dealers"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Wholesale Dealers ({users.length})</span>
+          </button>
+        </div>
       </div>
 
       {activeTab === "staff" ? (
         <ErpStaffManager />
       ) : (
-        <div>
-          {isLoading && (
-            <p className="text-center py-10 text-muted-foreground">
-              Loading users...
-            </p>
-          )}
+        <div className="space-y-4">
+          {/* Header Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900 leading-tight">
+                  Wholesale Dealers
+                </h2>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  Manage wholesale dealer registrations, approvals, and territory details
+                </p>
+              </div>
+            </div>
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-2xl text-center my-6">
-              <h3 className="font-bold text-lg mb-1">Failed to load dealers</h3>
-              <p className="text-sm">
-                {(error as Error).message ||
-                  "An unexpected error occurred while communicating with Supabase."}
+            <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="h-9 px-4 gap-1.5 text-xs font-semibold rounded-lg shrink-0">
+                  <Plus className="w-4 h-4" />
+                  Add Dealer
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto rounded-xl">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-semibold text-slate-900">
+                    Create New Dealer
+                  </DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreateDealer} className="space-y-4 mt-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Full Name / Company <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        required
+                        value={newDealerData.full_name}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, full_name: e.target.value })}
+                        placeholder="e.g. Al Baraka Auto Parts"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Password <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        required
+                        minLength={6}
+                        value={newDealerData.password}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, password: e.target.value })}
+                        placeholder="Min 6 characters"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Phone Number <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        type="tel"
+                        required
+                        value={newDealerData.phone}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, phone: e.target.value })}
+                        placeholder="e.g. 96812345678"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Email Address <span className="text-slate-400 font-normal">(Optional)</span>
+                      </Label>
+                      <Input
+                        type="email"
+                        value={newDealerData.email}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, email: e.target.value })}
+                        placeholder="dealer@example.com"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        License Number <span className="text-slate-400 font-normal">(Optional)</span>
+                      </Label>
+                      <Input
+                        value={newDealerData.license_number}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, license_number: e.target.value })}
+                        placeholder="Commercial license #"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Area <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        required
+                        value={newDealerData.area}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, area: e.target.value })}
+                        placeholder="e.g. Muscat"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label className="text-xs font-medium text-slate-700">
+                        Dealer Address Details <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        required
+                        value={newDealerData.sponsored_details}
+                        onChange={(e) => setNewDealerData({ ...newDealerData, sponsored_details: e.target.value })}
+                        placeholder="Full shop & street address"
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsCreateModalOpen(false)}
+                      className="h-9 px-4 text-xs font-medium"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={createDealerMutation.isPending}
+                      className="h-9 px-4 text-xs font-semibold"
+                    >
+                      {createDealerMutation.isPending && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
+                      Create Dealer
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+              <div className="text-xs font-medium text-slate-500">Total dealers</div>
+              <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {dealerStats.total}
+              </div>
+              <div className="text-xs text-slate-400 mt-0.5">Wholesale accounts</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+              <div className="text-xs font-medium text-slate-500">Approved</div>
+              <div className="text-2xl font-semibold tabular-nums text-emerald-700 mt-1">
+                {dealerStats.approved}
+              </div>
+              <div className="text-xs text-slate-400 mt-0.5">Active portal access</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+              <div className="text-xs font-medium text-slate-500">Pending review</div>
+              <div className="text-2xl font-semibold tabular-nums text-amber-700 mt-1">
+                {dealerStats.pending}
+              </div>
+              <div className="text-xs text-slate-400 mt-0.5">Awaiting approval</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200/80 p-4">
+              <div className="text-xs font-medium text-slate-500">Areas covered</div>
+              <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
+                {dealerStats.areas}
+              </div>
+              <div className="text-xs text-slate-400 mt-0.5">Registered territories</div>
+            </div>
+          </div>
+
+          {/* Search & Filter Toolbar */}
+          <div className="bg-white border border-slate-200/80 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative w-full sm:w-80">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, phone, area, license"
+                className="w-full h-9 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition-colors"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {[
+                { id: "all", label: `All (${users.length})` },
+                { id: "approved", label: `Approved (${dealerStats.approved})` },
+                { id: "pending", label: `Pending (${dealerStats.pending})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setApprovalFilter(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    approvalFilter === tab.id
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/80"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Dealers Table */}
+          {isLoading ? (
+            <div className="py-12 bg-white border border-slate-200/80 rounded-xl flex justify-center items-center">
+              <Loader2 className="w-5 h-5 animate-spin text-slate-500 mr-2" />
+              <span className="text-sm text-slate-500">Loading dealers...</span>
+            </div>
+          ) : error ? (
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 p-6 rounded-xl text-center">
+              <h3 className="font-semibold text-base mb-1">Failed to load dealers</h3>
+              <p className="text-sm text-rose-700">
+                {(error as Error).message || "An unexpected error occurred while communicating with Supabase."}
               </p>
             </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-12 bg-white border border-slate-200/80 rounded-xl p-8">
+              <UserIcon className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <h3 className="font-semibold text-slate-900 text-base">No dealers found</h3>
+              <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
+                {search || approvalFilter !== "all"
+                  ? "Try adjusting your search or approval filter."
+                  : "Click Add Dealer to register a wholesale dealer account."}
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200/80 rounded-xl overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-medium text-slate-500">
+                    <tr>
+                      <th className="py-3 px-4">Dealer / Company</th>
+                      <th className="py-3 px-4">Contact &amp; Login</th>
+                      <th className="py-3 px-4">Location &amp; License</th>
+                      <th className="py-3 px-4">Joined</th>
+                      <th className="py-3 px-4">Approval</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filtered.map((dealer) => {
+                      const isRevealed = Boolean(revealedPasswords[dealer.id]);
+
+                      return (
+                        <tr key={dealer.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-semibold shrink-0">
+                                {(dealer.full_name || "D").charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <div className="font-medium text-slate-900">
+                                  {dealer.full_name || "Unnamed Dealer"}
+                                </div>
+                                <Badge
+                                  variant="outline"
+                                  className={
+                                    dealer.is_approved
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-medium text-[11px] mt-0.5"
+                                      : "bg-amber-50 text-amber-700 border-amber-200 font-medium text-[11px] mt-0.5"
+                                  }
+                                >
+                                  {dealer.is_approved ? "Approved" : "Pending"}
+                                </Badge>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 space-y-1">
+                            {dealer.phone && (
+                              <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-slate-700 tabular-nums">
+                                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <a href={`tel:${dealer.phone}`} className="hover:text-blue-600">
+                                  {dealer.phone}
+                                </a>
+                              </div>
+                            )}
+                            {dealer.email && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <a href={`mailto:${dealer.email}`} className="hover:text-blue-600 truncate max-w-[200px]">
+                                  {dealer.email}
+                                </a>
+                              </div>
+                            )}
+                            {dealer.plain_password && (
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-0.5">
+                                <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="font-mono text-slate-700">
+                                  {isRevealed ? dealer.plain_password : "••••••••"}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => togglePasswordReveal(dealer.id)}
+                                  className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer"
+                                  title={isRevealed ? "Hide password" : "Show password"}
+                                  aria-label={isRevealed ? "Hide password" : "Show password"}
+                                >
+                                  {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                </button>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-4 space-y-1">
+                            <div className="flex items-start gap-1.5 text-xs text-slate-700">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                              <div className="min-w-0">
+                                <div className="font-medium text-slate-800">
+                                  {dealer.area || <span className="text-slate-400 italic font-normal">No area</span>}
+                                </div>
+                                {dealer.sponsored_details && (
+                                  <div className="text-slate-500 truncate max-w-[220px]" title={dealer.sponsored_details}>
+                                    {dealer.sponsored_details}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                              <CreditCard className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>
+                                {dealer.license_number || <span className="text-slate-400 italic">No license</span>}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                              {new Date(dealer.created_at).toLocaleDateString("en-GB", {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={Boolean(dealer.is_approved)}
+                                disabled={updateApproval.isPending}
+                                onCheckedChange={(checked) => handleApprovalChange(dealer.id, checked)}
+                                aria-label={`Approve ${dealer.full_name || "dealer"}`}
+                              />
+                              <span className={`text-xs font-medium ${dealer.is_approved ? "text-emerald-700" : "text-slate-500"}`}>
+                                {dealer.is_approved ? "Enabled" : "Disabled"}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDelete(dealer.id)}
+                              disabled={deleteDealer.isPending}
+                              className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                              title="Delete Dealer"
+                              aria-label={`Delete ${dealer.full_name || "dealer"}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
-
-          {!isLoading && !error && (
-            <div>
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
-                    Dealers
-                  </h1>
-                  <p className="font-body text-sm text-muted-foreground mt-1">
-                    Manage wholesale dealer registrations and approvals
-                  </p>
-                </div>
-                <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-                  <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 text-white font-bold uppercase tracking-widest px-6 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.1)] transition-all flex items-center gap-2">
-              <Plus className="w-5 h-5" />
-              Add Dealer
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px] bg-white max-h-[90vh] overflow-y-auto rounded-2xl">
-            <DialogHeader>
-              <DialogTitle className="font-heading text-2xl font-bold uppercase tracking-widest text-gray-900">
-                Create New Dealer
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreateDealer} className="space-y-5 mt-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Full Name / Company <span className="text-red-500">*</span></Label>
-                  <Input
-                    required
-                    value={newDealerData.full_name}
-                    onChange={(e) => setNewDealerData({...newDealerData, full_name: e.target.value})}
-                    placeholder="Enter full name"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Password <span className="text-red-500">*</span></Label>
-                  <Input
-                    required
-                    minLength={6}
-                    value={newDealerData.password}
-                    onChange={(e) => setNewDealerData({...newDealerData, password: e.target.value})}
-                    placeholder="Min 6 characters"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Email Address <span className="text-gray-400 font-normal">(Optional)</span></Label>
-                  <Input
-                    type="email"
-                    value={newDealerData.email}
-                    onChange={(e) => setNewDealerData({...newDealerData, email: e.target.value})}
-                    placeholder="Email"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Phone Number <span className="text-red-500">*</span></Label>
-                  <Input
-                    type="tel"
-                    required
-                    value={newDealerData.phone}
-                    onChange={(e) => setNewDealerData({...newDealerData, phone: e.target.value})}
-                    placeholder="Phone"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">License Number <span className="text-gray-400 font-normal">(Optional)</span></Label>
-                  <Input
-                    value={newDealerData.license_number}
-                    onChange={(e) => setNewDealerData({...newDealerData, license_number: e.target.value})}
-                    placeholder="License number"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-bold text-gray-700">Area <span className="text-red-500">*</span></Label>
-                  <Input
-                    required
-                    value={newDealerData.area}
-                    onChange={(e) => setNewDealerData({...newDealerData, area: e.target.value})}
-                    placeholder="e.g. Muscat"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label className="text-sm font-bold text-gray-700">Dealer Address Details <span className="text-red-500">*</span></Label>
-                  <Input
-                    required
-                    value={newDealerData.sponsored_details}
-                    onChange={(e) => setNewDealerData({...newDealerData, sponsored_details: e.target.value})}
-                    placeholder="Full address details"
-                    className="rounded-xl border-gray-200"
-                  />
-                </div>
-              </div>
-              <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="rounded-xl uppercase font-bold tracking-wider"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={createDealerMutation.isPending}
-                  className="bg-primary hover:bg-primary/90 text-white rounded-xl uppercase font-bold tracking-wider px-6"
-                >
-                  {createDealerMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Create Dealer
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="relative mb-6">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search by name or address..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 border border-border bg-card rounded-md font-body text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
-        />
-      </div>
-
-      <div className="space-y-4">
-        {filtered.map((user) => (
-          <div
-            key={user.id}
-            className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 hover:shadow-md transition-all duration-300 relative overflow-hidden group"
-          >
-            {/* Left accent border */}
-            <div
-              className={`absolute left-0 top-0 bottom-0 w-1 ${user.is_approved ? "bg-green-500" : "bg-amber-400"}`}
-            ></div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full lg:w-auto flex-1 pl-2">
-              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                <UserIcon className="w-6 h-6" />
-              </div>
-              <div className="space-y-1.5 w-full">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-heading font-bold text-lg text-gray-900 leading-none">
-                    {user.full_name || "No Name"}
-                  </h3>
-                  {!user.is_approved && (
-                    <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                      Pending
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 text-sm text-gray-500 font-body">
-                  <div className="flex items-center gap-1.5">
-                    <Mail className="w-4 h-4 text-gray-400" />
-                    <a
-                      href={`mailto:${user.email}`}
-                      className="hover:text-primary transition-colors"
-                    >
-                      {user.email}
-                    </a>
-                  </div>
-                  {user.phone && (
-                    <div className="flex items-center gap-1.5">
-                      <Phone className="w-4 h-4 text-gray-400" />
-                      <a
-                        href={`tel:${user.phone}`}
-                        className="hover:text-primary transition-colors"
-                      >
-                        {user.phone}
-                      </a>
-                    </div>
-                  )}
-                </div>
-                {user.plain_password && (
-                  <div className="flex items-center gap-2 mt-2 bg-gray-50 w-max px-3 py-1.5 rounded-lg border border-gray-100">
-                    <Lock className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-xs text-gray-600 font-medium">
-                      Password:{" "}
-                      <span className="font-mono text-gray-900 tracking-wider font-bold">
-                        {user.plain_password}
-                      </span>
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex-1 w-full lg:w-auto lg:border-l border-gray-100 lg:pl-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm font-body">
-              <div className="space-y-2">
-                <div className="flex items-start gap-2">
-                  <CreditCard className="w-4 h-4 text-gray-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                      License
-                    </p>
-                    <p className="font-medium text-gray-900">
-                      {user.license_number || (
-                        <span className="italic text-gray-400 font-normal">
-                          Not provided
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Calendar className="w-4 h-4 text-gray-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                      Joined
-                    </p>
-                    <p className="font-medium text-gray-900">
-                      {new Date(user.created_at).toLocaleDateString(undefined, {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                      Location
-                    </p>
-                    <div className="font-medium text-gray-900 leading-tight mt-1 space-y-1">
-                      {user.sponsored_details && (
-                        <span className="block text-gray-700">
-                          <span className="text-gray-500 font-normal">
-                            Address:
-                          </span>{" "}
-                          {user.sponsored_details}
-                        </span>
-                      )}
-                      {user.area && (
-                        <span className="block">
-                          <span className="text-gray-500 font-normal">
-                            Area:
-                          </span>{" "}
-                          {user.area}
-                        </span>
-                      )}
-                      {!user.area && !user.sponsored_details && (
-                        <span className="block italic text-gray-400 font-normal">
-                          Not provided
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between w-full lg:w-auto pt-4 lg:pt-0 border-t lg:border-t-0 border-gray-100 gap-4 shrink-0">
-              <div className="flex items-center gap-3 bg-gray-50 px-4 py-2.5 rounded-xl border border-gray-100">
-                <span
-                  className={`text-sm font-bold ${user.is_approved ? "text-green-600" : "text-amber-500"}`}
-                >
-                  {user.is_approved ? "Approved" : "Disabled"}
-                </span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={user.is_approved || false}
-                    disabled={updateApproval.isPending}
-                    onChange={(e) =>
-                      handleApprovalChange(user.id, e.target.checked)
-                    }
-                  />
-                  <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500 shadow-inner"></div>
-                </label>
-              </div>
-              <button
-                onClick={() => handleDelete(user.id)}
-                disabled={deleteDealer.isPending}
-                className="flex items-center gap-2 px-3 py-3 text-sm text-red-600 bg-red-50 hover:bg-red-400 hover:text-white rounded-xl transition-all duration-300 font-bold border border-red-100 group-hover:opacity-100 lg:opacity-70 disabled:opacity-50"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ))}
-
-        {filtered.length === 0 && (
-          <div className="bg-white p-12 rounded-2xl border border-dashed border-gray-300 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-              <UserIcon className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="font-heading text-lg font-bold text-gray-900 mb-1">
-              No dealers found
-            </h3>
-            <p className="text-gray-500 font-body">
-              There are no dealers matching your search criteria.
-            </p>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
-  )}
-</div>
-)}
-</div>
-);
+  );
 };
 
 export default UsersManager;
