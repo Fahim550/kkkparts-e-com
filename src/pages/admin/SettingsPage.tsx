@@ -214,9 +214,6 @@ const SettingsPage = () => {
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
           Settings
         </h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">
-          Store configuration, branding & SEO
-        </p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-8 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">

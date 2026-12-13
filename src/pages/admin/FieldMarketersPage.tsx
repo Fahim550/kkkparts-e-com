@@ -811,7 +811,6 @@ const FieldMarketersPage = () => {
               <Package className="w-4 h-4 text-blue-500" />
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1.5">{sm.totalOrders}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">All-time bookings</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -819,7 +818,6 @@ const FieldMarketersPage = () => {
               <TrendingUp className="w-4 h-4 text-emerald-500" />
             </div>
             <div className="text-2xl font-black text-emerald-600 mt-1.5">OMR {sm.totalRevenue.toFixed(3)}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">Gross order value</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -827,7 +825,6 @@ const FieldMarketersPage = () => {
               <Store className="w-4 h-4 text-indigo-500" />
             </div>
             <div className="text-2xl font-black text-indigo-600 mt-1.5">{sm.assignedCustomers}</div>
-            <div className="text-[11px] text-slate-400 mt-0.5">Assigned / visited</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -835,7 +832,6 @@ const FieldMarketersPage = () => {
               <Clock className="w-4 h-4 text-amber-500" />
             </div>
             <div className="text-2xl font-black text-amber-600 mt-1.5">{sm.pendingCount}</div>
-            <div className="text-[11px] text-amber-600 font-medium mt-0.5">Awaiting action</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
@@ -843,7 +839,6 @@ const FieldMarketersPage = () => {
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1.5">{sm.deliveredCount}</div>
-            <div className="text-[11px] text-emerald-600 font-medium mt-0.5">Fulfilled</div>
           </div>
         </div>
 
@@ -1054,11 +1049,8 @@ const FieldMarketersPage = () => {
         <div>
           <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <Users className="w-6 h-6 text-blue-600" />
-            <span>Field Marketers Management</span>
+            <span>Field Marketers</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Monitor your sales representatives, view their orders, track performance &amp; manage order activations.
-          </p>
         </div>
         {allFieldOrders.length > 0 && (
           <Button
@@ -1081,7 +1073,6 @@ const FieldMarketersPage = () => {
             <Users className="w-4 h-4 text-blue-500" />
           </div>
           <div className="text-2xl font-black text-slate-900 mt-2">{globalStats.totalSalesmen}</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">{globalStats.activeSalesmen} active</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -1090,7 +1081,6 @@ const FieldMarketersPage = () => {
             <Store className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-2xl font-black text-emerald-600 mt-2">{globalStats.totalFieldOrders}</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Field marketing orders</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -1099,7 +1089,6 @@ const FieldMarketersPage = () => {
             <BadgeDollarSign className="w-4 h-4 text-indigo-500" />
           </div>
           <div className="text-2xl font-black text-indigo-600 mt-2">OMR {globalStats.totalRevenue.toFixed(3)}</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Combined sales volume</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs col-span-2 lg:col-span-1">
@@ -1108,7 +1097,6 @@ const FieldMarketersPage = () => {
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl font-black text-amber-600 mt-2">{globalStats.totalPending}</div>
-          <div className="text-[11px] text-amber-600 font-medium mt-0.5">Awaiting activation</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs hidden lg:block">
@@ -1119,7 +1107,6 @@ const FieldMarketersPage = () => {
           <div className="text-2xl font-black text-sky-600 mt-2">
             OMR {globalStats.totalSalesmen > 0 ? (globalStats.totalRevenue / globalStats.totalSalesmen).toFixed(3) : "0.000"}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Per salesman average</div>
         </div>
       </div>
 

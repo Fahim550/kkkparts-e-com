@@ -68,18 +68,11 @@ const VehicleDataManager = () => {
           <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
             Vehicle Data
           </h1>
-          <p className="font-body text-sm text-muted-foreground mt-1">
-            Manage dropdown options for Years and Models
-          </p>
         </div>
       </div>
 
       <div className="bg-card border border-border p-6 rounded-lg max-w-3xl">
         <form onSubmit={handleSubmit} className="space-y-6">
-          <p className="font-body text-xs text-muted-foreground mb-4">
-            Note: Vehicle Makes (Brands) are automatically generated from your
-            active products.
-          </p>
           <div>
             <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
               Available Years (comma separated)

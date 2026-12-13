@@ -274,9 +274,6 @@ const VisitorAnalyticsPage = () => {
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
           Visitor Analytics
         </h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">
-          Real-time website traffic monitoring
-        </p>
       </div>
 
       {/* KPI Cards */}

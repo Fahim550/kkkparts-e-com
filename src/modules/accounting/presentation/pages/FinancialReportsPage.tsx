@@ -73,9 +73,6 @@ export default function FinancialReportsPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Financial Reports</h1>
-          <p className="text-sm text-muted-foreground">
-            Real-time trial balance, profit & loss (income statement), and balance sheet reports.
-          </p>
         </div>
         <Button variant="outline" size="sm" onClick={handleExportTrialBalance} disabled={tb.length === 0}>
           <ArrowDownToLine className="w-4 h-4 mr-1.5" /> Export Trial Balance CSV

@@ -174,9 +174,6 @@ const AnalyticsPage = () => {
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
           Analytics & Revenue
         </h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">
-          Unified sales performance across Online Orders and POS Store Sales
-        </p>
       </div>
 
       {/* Date Filter Bar */}

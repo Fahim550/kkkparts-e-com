@@ -72,9 +72,6 @@ export default function WarehouseDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Stock Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Monitor real-time inventory balances, bin locations, and negative stock deficits.
-          </p>
         </div>
 
         {defaultWarehouse && (
@@ -96,7 +93,6 @@ export default function WarehouseDashboardPage() {
                     Total Tracked Items
                   </p>
                   <p className="text-2xl font-bold mt-1">{balances?.length || 0}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Product variations in location</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center">
                   <Boxes className="w-6 h-6" />
@@ -111,7 +107,6 @@ export default function WarehouseDashboardPage() {
                     In Stock (Healthy)
                   </p>
                   <p className="text-2xl font-bold text-emerald-600 mt-1">{inStockCount}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Available for dispatch</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
                   <CheckCircle2 className="w-6 h-6" />

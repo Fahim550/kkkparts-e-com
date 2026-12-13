@@ -90,7 +90,6 @@ export default function PosDashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Point of Sale (POS)</h1>
-          <p className="text-sm text-muted-foreground">Manage cash registers and open/close shifts to process store sales.</p>
         </div>
       </div>
 
@@ -209,7 +208,6 @@ export default function PosDashboard() {
                 value={openingCash}
                 onChange={(e) => setOpeningCash(Number(e.target.value))}
               />
-              <p className="text-xs text-muted-foreground">Initial cash placed in the register drawer at start of shift.</p>
             </div>
 
             <Button onClick={handleOpenShift} disabled={isOpening || !selectedRegister} className="w-full">

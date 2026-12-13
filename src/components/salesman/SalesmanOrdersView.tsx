@@ -165,11 +165,8 @@ export const SalesmanOrdersView: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <ShoppingCart className="w-6 h-6 text-blue-600" />
-            <span>Field & Shop Orders</span>
+            <span>Field &amp; Shop Orders</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Book new customer orders on the go, track delivery status, and print vouchers.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -204,7 +201,6 @@ export const SalesmanOrdersView: React.FC = () => {
           <div className="text-2xl font-black text-slate-900 mt-2">
             {stats.totalCount}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Recorded bookings</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -215,7 +211,6 @@ export const SalesmanOrdersView: React.FC = () => {
           <div className="text-2xl font-black text-emerald-600 mt-2">
             OMR {stats.totalVolume.toFixed(3)}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Gross order value</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -226,7 +221,6 @@ export const SalesmanOrdersView: React.FC = () => {
           <div className="text-2xl font-black text-slate-900 mt-2">
             {stats.deliveredCount}
           </div>
-          <div className="text-[11px] text-emerald-600 font-medium mt-0.5">Successfully fulfilled</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -237,7 +231,6 @@ export const SalesmanOrdersView: React.FC = () => {
           <div className="text-2xl font-black text-amber-600 mt-2">
             {stats.pendingCount}
           </div>
-          <div className="text-[11px] text-amber-600 font-medium mt-0.5">Awaiting delivery</div>
         </div>
       </div>
 

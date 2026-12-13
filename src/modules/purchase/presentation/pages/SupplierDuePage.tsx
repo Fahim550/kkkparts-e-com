@@ -240,13 +240,7 @@ export default function SupplierDuePage() {
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <TrendingDown className="w-6 h-6 text-red-500" />
             Supplier Due
-            <span className="text-sm font-normal text-muted-foreground">
-              (AP Invoices)
-            </span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Track supplier bills, payments and outstanding balances
-          </p>
         </div>
         <Dialog
           open={isCreateOpen}
@@ -480,21 +474,21 @@ export default function SupplierDuePage() {
           {
             label: "Overdue",
             value: fmt(stats.overdue),
-            sub: "Past due date",
+            sub: "",
             cls: "border-l-4 border-l-orange-500",
             icon: <AlertTriangle className="w-5 h-5 text-orange-500" />,
           },
           {
             label: "Total Paid",
             value: fmt(stats.paid),
-            sub: "All time",
+            sub: "",
             cls: "border-l-4 border-l-emerald-500",
             icon: <CheckCircle2 className="w-5 h-5 text-emerald-500" />,
           },
           {
             label: "Invoices",
             value: String(invoices?.length ?? 0),
-            sub: "Total records",
+            sub: "",
             cls: "border-l-4 border-l-blue-500",
             icon: <CreditCard className="w-5 h-5 text-blue-500" />,
           },
@@ -510,7 +504,7 @@ export default function SupplierDuePage() {
               {c.icon}
             </div>
             <div className="text-2xl font-bold">{c.value}</div>
-            <div className="text-xs text-muted-foreground mt-1">{c.sub}</div>
+            {c.sub && <div className="text-xs text-muted-foreground mt-1">{c.sub}</div>}
           </div>
         ))}
       </div>
@@ -796,9 +790,6 @@ export default function SupplierDuePage() {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground mt-1">
-                Select "Partially Paid" if you are making a partial payment.
-              </p>
             </div>
             <div className="flex gap-2">
               <Button

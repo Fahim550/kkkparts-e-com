@@ -260,9 +260,6 @@ export default function PurchaseOrdersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Purchases</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage and track supplier purchases, payments, and dues.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button

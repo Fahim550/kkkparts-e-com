@@ -77,7 +77,6 @@ export default function JournalEntriesPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Journal Entries</h1>
-          <p className="text-sm text-muted-foreground">View and post general journal transactions.</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>

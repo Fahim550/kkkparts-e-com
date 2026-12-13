@@ -385,12 +385,9 @@ export const AdminOrdersQuickView = ({
               </h3>
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Session Active
+                Live
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-1">
-              Live activity of retail customer &amp; wholesale dealer orders
-            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -425,9 +422,6 @@ export const AdminOrdersQuickView = ({
                 <div className="text-2xl sm:text-3xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
                   {todayMetrics.count}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Active orders placed today
-                </p>
               </CardContent>
             </Card>
           </Link>
@@ -449,9 +443,6 @@ export const AdminOrdersQuickView = ({
                 <div className="text-2xl sm:text-3xl font-bold text-emerald-700">
                   {todayMetrics.fieldCount}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Booked by field sales reps
-                </p>
               </CardContent>
             </Card>
           </Link>
@@ -473,9 +464,6 @@ export const AdminOrdersQuickView = ({
                 <div className="text-2xl sm:text-3xl font-bold text-blue-700">
                   {todayMetrics.customerCount}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Retail customer bookings
-                </p>
               </CardContent>
             </Card>
           </Link>
@@ -497,9 +485,6 @@ export const AdminOrdersQuickView = ({
                 <div className="text-2xl sm:text-3xl font-bold text-purple-700">
                   {todayMetrics.dealerCount}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  B2B garage &amp; wholesale orders
-                </p>
               </CardContent>
             </Card>
           </Link>
@@ -521,9 +506,6 @@ export const AdminOrdersQuickView = ({
                 <div className="text-2xl sm:text-3xl font-bold text-emerald-700 truncate">
                   OMR {todayMetrics.totalRevenue.toFixed(3)}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Total revenue booked today
-                </p>
               </CardContent>
             </Card>
           </Link>

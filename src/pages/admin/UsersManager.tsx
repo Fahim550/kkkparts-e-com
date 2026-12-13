@@ -309,9 +309,6 @@ const UsersManager = () => {
           <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
             Staff &amp; Dealers Management
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Manage internal ERP access roles and wholesale B2B dealer accounts
-          </p>
         </div>
 
         <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 self-start sm:self-auto">
@@ -347,19 +344,14 @@ const UsersManager = () => {
       ) : (
         <div className="space-y-4">
           {/* Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200/80">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200/80">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4" />
               </div>
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900 leading-tight">
-                  Wholesale Dealers
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">
-                  Manage wholesale dealer registrations, approvals, and territory details
-                </p>
-              </div>
+              <h2 className="text-base font-semibold text-slate-900 leading-tight">
+                Wholesale Dealers
+              </h2>
             </div>
 
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
@@ -495,28 +487,24 @@ const UsersManager = () => {
               <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
                 {dealerStats.total}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">Wholesale accounts</div>
             </div>
             <div className="bg-white rounded-xl border border-slate-200/80 p-4">
               <div className="text-xs font-medium text-slate-500">Approved</div>
               <div className="text-2xl font-semibold tabular-nums text-emerald-700 mt-1">
                 {dealerStats.approved}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">Active portal access</div>
             </div>
             <div className="bg-white rounded-xl border border-slate-200/80 p-4">
-              <div className="text-xs font-medium text-slate-500">Pending review</div>
+              <div className="text-xs font-medium text-slate-500">Pending</div>
               <div className="text-2xl font-semibold tabular-nums text-amber-700 mt-1">
                 {dealerStats.pending}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">Awaiting approval</div>
             </div>
             <div className="bg-white rounded-xl border border-slate-200/80 p-4">
-              <div className="text-xs font-medium text-slate-500">Areas covered</div>
+              <div className="text-xs font-medium text-slate-500">Areas</div>
               <div className="text-2xl font-semibold tabular-nums text-slate-900 mt-1">
                 {dealerStats.areas}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">Registered territories</div>
             </div>
           </div>
 

@@ -25,8 +25,7 @@ export default function ReportsDashboard() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Analytics & Reports</h1>
-          <p className="text-sm text-muted-foreground">High-level KPIs, revenue performance, and inventory valuation metrics.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Analytics &amp; Reports</h1>
         </div>
         <div className="flex items-center gap-2">
           <Link to="/admin/reports/sales" className="text-sm font-medium text-blue-600 hover:underline flex items-center">
@@ -53,7 +52,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-gray-900">OMR {totalSales.toFixed(3)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Orders, POS receipts & Invoices</p>
             </CardContent>
           </Card>
         </Link>
@@ -83,7 +81,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-blue-600">OMR {(metrics?.inventory_value ?? 0).toFixed(3)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Active FIFO cost valuation</p>
             </CardContent>
           </Card>
         </Link>
@@ -96,7 +93,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-red-600">{metrics?.low_stock_items ?? 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Items with balance ≤ 5 units</p>
             </CardContent>
           </Card>
         </Link>
@@ -112,7 +108,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-gray-900">OMR {(metrics?.total_purchases ?? 0).toFixed(3)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Purchase bills & received receipts</p>
             </CardContent>
           </Card>
         </Link>
@@ -125,7 +120,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-gray-900">{metrics?.active_customers ?? 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Active customer records</p>
             </CardContent>
           </Card>
         </Link>
@@ -138,7 +132,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-base font-semibold text-gray-800">Inspect Active Batches</div>
-              <p className="text-xs text-muted-foreground mt-1">Detailed inventory cost lots</p>
             </CardContent>
           </Card>
         </Link>
@@ -151,7 +144,6 @@ export default function ReportsDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-base font-semibold text-gray-800">Accounting Financials</div>
-              <p className="text-xs text-muted-foreground mt-1">Real-time financial statements</p>
             </CardContent>
           </Card>
         </Link>
@@ -161,8 +153,7 @@ export default function ReportsDashboard() {
       <Card className="shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-base font-semibold">Revenue & Gross Profit (Last 7 Days)</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">Daily comparison of net revenue and gross profit (revenue minus COGS)</p>
+            <CardTitle className="text-base font-semibold">Revenue &amp; Gross Profit (Last 7 Days)</CardTitle>
           </div>
         </CardHeader>
         <CardContent>

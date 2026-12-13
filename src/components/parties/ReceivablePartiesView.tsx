@@ -1263,7 +1263,6 @@ export const ReceivablePartiesView = ({
         <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle>Edit Customer Information</DialogTitle>
-            <DialogDescription>Update contact details and credit limit for this customer.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
             <div className="space-y-1">

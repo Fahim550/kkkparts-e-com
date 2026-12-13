@@ -155,9 +155,6 @@ const MarketingTrackingPage = () => {
         <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
           Marketing Tracking
         </h1>
-        <p className="font-body text-sm text-muted-foreground mt-1">
-          Facebook Pixel, TikTok Pixel & Conversion API Settings
-        </p>
       </div>
 
       <div className="w-full space-y-8">
@@ -181,9 +178,6 @@ const MarketingTrackingPage = () => {
                     }
                     placeholder="e.g. 123456789012345"
                   />
-                  <p className="font-body text-xs text-muted-foreground mt-1">
-                    Find this in your Meta Events Manager
-                  </p>
                 </div>
                 <Toggle
                   label="Enable Facebook Pixel"
@@ -292,9 +286,6 @@ const MarketingTrackingPage = () => {
                     }
                     placeholder="e.g. D7F9CR3C77U97DR2O8BG"
                   />
-                  <p className="font-body text-xs text-muted-foreground mt-1">
-                    Find this in your TikTok Ads Manager → Events
-                  </p>
                 </div>
                 <div>
                   <label className="block font-body text-xs uppercase tracking-wider text-muted-foreground mb-1">
@@ -325,9 +316,6 @@ const MarketingTrackingPage = () => {
                       )}
                     </button>
                   </div>
-                  <p className="font-body text-xs text-muted-foreground mt-1">
-                    Optional — for TikTok Events API server-side tracking
-                  </p>
                 </div>
               </div>
             </div>

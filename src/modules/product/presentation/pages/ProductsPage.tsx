@@ -222,7 +222,6 @@ export default function ProductsPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Products Management</h1>
-          <p className="text-sm text-muted-foreground">Manage products and variations</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setIsImportOpen(true)}>

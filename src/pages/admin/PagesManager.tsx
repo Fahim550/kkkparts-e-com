@@ -75,9 +75,6 @@ const PagesManager = () => {
           <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
             Pages
           </h1>
-          <p className="font-body text-sm text-muted-foreground mt-1">
-            Manage About Us, Contact Us & other pages
-          </p>
         </div>
         <button
           onClick={openAdd}
@@ -220,9 +217,6 @@ const PagesManager = () => {
                   rows={10}
                   className="w-full px-4 py-2.5 border border-border bg-background rounded-md font-body text-sm text-foreground focus:outline-none focus:border-primary resize-none"
                 />
-                <p className="font-body text-xs text-muted-foreground mt-1">
-                  Use new lines to create paragraphs
-                </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

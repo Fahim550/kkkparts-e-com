@@ -143,11 +143,8 @@ export const SalesmanShopsView: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <Building2 className="w-6 h-6 text-blue-600" />
-            <span>Shops & Dealers Directory</span>
+            <span>Shops &amp; Dealers</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Manage your territory accounts, register new shops, and book field orders directly.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -185,7 +182,6 @@ export const SalesmanShopsView: React.FC = () => {
           <div className="text-2xl font-black text-slate-900 mt-2">
             {metrics.totalShops}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Active retail & dealer clients</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -196,7 +192,6 @@ export const SalesmanShopsView: React.FC = () => {
           <div className="text-2xl font-black text-indigo-600 mt-2">
             {metrics.totalDealers}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Wholesale tier accounts</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -207,7 +202,6 @@ export const SalesmanShopsView: React.FC = () => {
           <div className="text-2xl font-black text-sky-600 mt-2">
             {metrics.totalRetail}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Retail garages & stores</div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-xs">
@@ -218,7 +212,6 @@ export const SalesmanShopsView: React.FC = () => {
           <div className="text-2xl font-black text-rose-600 mt-2">
             OMR {metrics.totalReceivables.toFixed(3)}
           </div>
-          <div className="text-[11px] text-rose-500 font-medium mt-0.5">Total balance due</div>
         </div>
       </div>
 

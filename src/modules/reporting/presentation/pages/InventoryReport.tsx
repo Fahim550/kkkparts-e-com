@@ -108,9 +108,6 @@ export default function InventoryReport() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Inventory Valuation Report</h1>
-          <p className="text-sm text-muted-foreground">
-            Current stock lots, unit costs, and warehouse valuation calculated via FIFO layers.
-          </p>
         </div>
         <Button
           variant="outline"

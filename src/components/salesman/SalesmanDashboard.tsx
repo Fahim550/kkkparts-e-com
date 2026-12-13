@@ -163,12 +163,9 @@ export const SalesmanDashboard: React.FC<SalesmanDashboardProps> = ({
                     Sales Representative Dashboard
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Field Marketing Active
+                    {currentSalesmanName}
                   </span>
                 </div>
-                <p className="text-xs sm:text-sm text-slate-300">
-                  Welcome back, <span className="font-semibold text-white">{currentSalesmanName}</span>. Book wholesale shop orders & track your shop dues.
-                </p>
               </div>
             </div>
           </div>
@@ -299,11 +296,6 @@ export const SalesmanDashboard: React.FC<SalesmanDashboardProps> = ({
 
             <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
               {myShopsCount} <span className="text-base font-medium text-gray-400">Shops</span>
-            </div>
-
-            <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 flex items-center justify-between">
-              <span>Quick Onboarding:</span>
-              <span className="text-[11px] text-gray-400">Auto assigns to your rep ID</span>
             </div>
 
             <div className="mt-4 pt-2 flex items-center gap-2">

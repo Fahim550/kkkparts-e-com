@@ -326,11 +326,8 @@ export const FieldOrderDialog = ({
               </div>
               <div>
                 <DialogTitle className="text-lg font-bold text-gray-900">
-                  Shop-to-Shop Field Order Booking
+                  New Field Order
                 </DialogTitle>
-                <DialogDescription className="text-xs text-gray-500">
-                  Book wholesale/retail orders directly while visiting client shops &amp; garages
-                </DialogDescription>
               </div>
             </div>
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
@@ -463,9 +460,6 @@ export const FieldOrderDialog = ({
             <div className="space-y-1.5 pt-2 border-t border-gray-100">
               <Label className="text-xs font-semibold text-gray-700 flex items-center justify-between">
                 <span>2. Search &amp; Add Auto Spare Parts</span>
-                <span className="text-[11px] font-normal text-gray-400">
-                  Search by part name, SKU, or OEM number
-                </span>
               </Label>
               <div className="relative">
                 <ProductCombobox

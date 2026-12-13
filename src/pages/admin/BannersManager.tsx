@@ -134,9 +134,6 @@ const BannersManager = () => {
           <h1 className="font-heading text-3xl font-bold uppercase tracking-wider text-foreground">
             Banners
           </h1>
-          <p className="font-body text-sm text-muted-foreground mt-1">
-            Manage promotional banners
-          </p>
         </div>
         <button
           onClick={openAdd}
@@ -320,10 +317,6 @@ const BannersManager = () => {
                     />
                   </div>
                 </div>
-                <p className="font-body text-xs text-muted-foreground mt-3">
-                  Use a high-quality wide image for best results on all screen
-                  sizes
-                </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

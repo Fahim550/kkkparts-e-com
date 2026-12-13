@@ -136,10 +136,6 @@ export default function WarehouseLocationsPage() {
           <h1 className="text-2xl font-bold tracking-tight">
             Zones &amp; Locations
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Organize storage zones, shelves, and bin locations
-            {defaultWarehouse?.name ? ` in ${defaultWarehouse.name}` : ""}.
-          </p>
         </div>
         {defaultWarehouse && (
           <Badge variant="secondary" className="w-fit text-xs font-medium">

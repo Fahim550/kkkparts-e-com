@@ -30,7 +30,6 @@ export default function StockLedgerPage() {
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold tracking-tight">Stock Movement Ledger</h1>
       </div>
-      <p className="text-muted-foreground">Comprehensive, immutable audit trail of all inventory movements handled by the Inventory Engine.</p>
 
       <div className="border rounded-md">
         <Table>
