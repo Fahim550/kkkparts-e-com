@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { resolveEffectiveRoles } from "@/lib/role-resolution";
 import type { Session, User } from "@supabase/supabase-js";
 import {
   createContext,
@@ -76,105 +77,104 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const promise = (async () => {
         try {
-          const rolesFound = new Set<string>();
+          const dbRoles: string[] = [];
 
-          // 0. Check auth metadata if available
+          // 1. Authoritative SECURITY DEFINER RPC (bypasses erp_user_roles Admin-only RLS)
+          try {
+            const { data: rpcRoles, error: rpcErr } = await supabase.rpc("get_my_roles");
+            if (!rpcErr && Array.isArray(rpcRoles) && rpcRoles.length > 0) {
+              for (const row of rpcRoles as any[]) {
+                const roleName = typeof row === "string" ? row : row?.role_name;
+                if (roleName) dbRoles.push(roleName);
+              }
+            }
+          } catch {
+            // Fallback below if RPC is unavailable
+          }
+
+          // 2. Direct query to erp_user_roles (works for Admin or when read-own policy is active)
+          if (dbRoles.length === 0) {
+            try {
+              const { data: erpRolesData } = await supabase
+                .from("erp_user_roles")
+                .select("role_id, erp_roles(name)")
+                .eq("user_id", userId);
+
+              if (erpRolesData && erpRolesData.length > 0) {
+                for (const item of erpRolesData as any[]) {
+                  const roleName = item.erp_roles?.name;
+                  if (roleName) dbRoles.push(roleName);
+                }
+              }
+            } catch (err) {
+              console.warn("Could not query erp_user_roles directly, trying has_role RPC:", err);
+            }
+          }
+
+          // 3. RPC has_role checks when erp_user_roles direct select was blocked by RLS
+          if (dbRoles.length === 0) {
+            const candidateRoles = [
+              "Admin",
+              "Salesman",
+              "Sales",
+              "Cashier",
+              "WarehouseManager",
+              "Accountant",
+              "Purchasing",
+            ];
+            const checks = await Promise.all(
+              candidateRoles.map(async (roleName) => {
+                try {
+                  const { data: matched } = await supabase.rpc("has_role", {
+                    role_name: roleName,
+                  });
+                  return matched ? roleName : null;
+                } catch {
+                  return null;
+                }
+              }),
+            );
+            for (const matchedRole of checks) {
+              if (matchedRole) dbRoles.push(matchedRole);
+            }
+          }
+
+          // 4. Fallback metadata / active erp_users ONLY when DB has no assigned roles
           const metaRole =
             userObj?.user_metadata?.role ||
             userObj?.app_metadata?.role ||
-            userObj?.user_metadata?.role_name;
-          if (metaRole) {
-            const lower = String(metaRole).toLowerCase();
-            if (lower === "admin") rolesFound.add("Admin");
-            else if (lower === "sales" || lower === "salesman")
-              rolesFound.add("Salesman");
-            else if (lower === "cashier") rolesFound.add("Cashier");
-            else if (lower === "accountant") rolesFound.add("Accountant");
-            else if (lower === "warehousemanager")
-              rolesFound.add("WarehouseManager");
-            else rolesFound.add(String(metaRole));
-          }
+            userObj?.user_metadata?.role_name ||
+            null;
 
-          // 1. Fetch from erp_user_roles and erp_roles
-          try {
-            const { data: erpRolesData } = await supabase
-              .from("erp_user_roles")
-              .select("role_id, erp_roles(name)")
-              .eq("user_id", userId);
-
-            if (erpRolesData && erpRolesData.length > 0) {
-              for (const item of erpRolesData as any[]) {
-                const roleName = item.erp_roles?.name;
-                if (roleName) {
-                  rolesFound.add(roleName);
-                }
-              }
-            }
-          } catch (err) {
-            console.warn("Could not query erp_user_roles directly, trying RPC:", err);
-          }
-
-          // FAST EXIT: If we already found roles from erp_user_roles or metadata, skip heavy RPC fallbacks!
-          const hasAdminOrRoles =
-            rolesFound.has("Admin") ||
-            rolesFound.has("admin") ||
-            rolesFound.size > 0;
-
-          if (!hasAdminOrRoles) {
-            // 2. Check RPC has_role for Admin and Sales if not found yet
+          let hasActiveErpUser = false;
+          if (dbRoles.length === 0 && !metaRole) {
             try {
-              const { data: isAdminRpc } = await supabase.rpc("has_role", {
-                role_name: "Admin",
-              });
-              if (isAdminRpc) rolesFound.add("Admin");
+              const { data: erpUser } = await supabase
+                .from("erp_users")
+                .select("id, is_active")
+                .eq("id", userId)
+                .maybeSingle();
+
+              if (erpUser && erpUser.is_active !== false) {
+                hasActiveErpUser = true;
+              }
             } catch {
               // ignore
             }
-
-            if (!rolesFound.has("Sales") && !rolesFound.has("Salesman")) {
-              try {
-                const { data: isSalesRpc } = await supabase.rpc("has_role", {
-                  role_name: "Sales",
-                });
-                if (isSalesRpc) rolesFound.add("Salesman");
-              } catch {}
-              try {
-                const { data: isSalesmanRpc } = await supabase.rpc("has_role", {
-                  role_name: "Salesman",
-                });
-                if (isSalesmanRpc) rolesFound.add("Salesman");
-              } catch {}
-            }
-
-            // 3. Check erp_users table (if user exists here, ensure they have at least staff access)
-            if (rolesFound.size === 0) {
-              try {
-                const { data: erpUser } = await supabase
-                  .from("erp_users")
-                  .select("id, is_active")
-                  .eq("id", userId)
-                  .maybeSingle();
-
-                if (erpUser && erpUser.is_active !== false) {
-                  rolesFound.add("Salesman");
-                }
-              } catch {
-                // ignore
-              }
-            }
           }
 
-          // Normalize synonymous roles (Sales and Salesman, admin and Admin)
-          if (rolesFound.has("Sales") || rolesFound.has("sales")) {
-            rolesFound.add("Salesman");
-          }
-          if (rolesFound.has("admin")) {
-            rolesFound.add("Admin");
-          }
+          const resolved = resolveEffectiveRoles({
+            dbRoles,
+            metaRole: metaRole ? String(metaRole) : null,
+            hasActiveErpUser,
+          });
 
-          const resolved = Array.from(rolesFound);
           if (resolved.length > 0) {
             setCachedRoles(userId, resolved);
+          } else {
+            try {
+              localStorage.removeItem(`admin_roles_${userId}`);
+            } catch {}
           }
           return resolved;
         } catch (e) {

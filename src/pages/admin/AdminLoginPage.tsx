@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useSettings } from "@/hooks/useDatabase";
+import { getStaffPostLoginRoute } from "@/lib/role-resolution";
 import { supabase } from "@/lib/supabase";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -29,16 +30,8 @@ const AdminLoginPage = () => {
   const logoUrl = s?.logo_url || "/logo.png";
 
   useEffect(() => {
-    if (user && (isAdmin || isStaff)) {
-      const isSalesmanOnly = userRoles.some((r) => ["sales", "salesman"].includes(r.toLowerCase())) && !isAdmin;
-      const isCashierOnly = userRoles.some((r) => r.toLowerCase() === "cashier") && !isAdmin && !isSalesmanOnly;
-      if (isSalesmanOnly) {
-        navigate("/salesman/dashboard", { replace: true });
-      } else if (isCashierOnly) {
-        navigate("/admin/pos", { replace: true });
-      } else {
-        navigate("/admin", { replace: true });
-      }
+    if (!authLoading && !rolesLoading && user && (isAdmin || isStaff)) {
+      navigate(getStaffPostLoginRoute(userRoles), { replace: true });
       return;
     }
 
@@ -136,18 +129,7 @@ const AdminLoginPage = () => {
 
         if (hasStaffRole) {
           toast.success("Welcome back!");
-          const isSalesmanOnly = userRolesList.some((r) => ["sales", "salesman"].includes(r.toLowerCase())) &&
-            !userRolesList.some((r) => r.toLowerCase() === "admin");
-          const isCashierOnly = userRolesList.some((r) => r.toLowerCase() === "cashier") &&
-            !userRolesList.some((r) => ["admin", "sales", "salesman"].includes(r.toLowerCase()));
-
-          if (isSalesmanOnly) {
-            navigate("/salesman/dashboard", { replace: true });
-          } else if (isCashierOnly) {
-            navigate("/admin/pos", { replace: true });
-          } else {
-            navigate("/admin", { replace: true });
-          }
+          navigate(getStaffPostLoginRoute(userRolesList), { replace: true });
         } else {
           toast.error("You do not have staff or admin privileges.");
           await supabase.auth.signOut();
@@ -158,7 +140,7 @@ const AdminLoginPage = () => {
     }
   };
 
-  if (user && (isAdmin || isStaff)) {
+  if (user && !authLoading && !rolesLoading && (isAdmin || isStaff)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center">

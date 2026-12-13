@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { createClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import {
@@ -51,6 +52,7 @@ interface ErpRole {
 
 export const ErpStaffManager = () => {
   const queryClient = useQueryClient();
+  const { user: currentUser, refreshRoles } = useAdminAuth();
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [modalTab, setModalTab] = useState<"new" | "existing">("new");
@@ -177,16 +179,43 @@ export const ErpStaffManager = () => {
       userId: string;
       roleId: string;
     }) => {
-      await supabase.from("erp_user_roles").delete().eq("user_id", userId);
+      // Try atomic RPC first (updates both erp_user_roles and auth.users metadata)
+      const { data: rpcData, error: rpcErr } = await supabase.rpc(
+        "admin_update_staff_role",
+        {
+          p_user_id: userId,
+          p_role_id: roleId,
+        },
+      );
+
+      if (!rpcErr && rpcData?.success) {
+        return userId;
+      }
+
+      // Fallback: update erp_user_roles directly, checking both delete and insert errors
+      const { error: delError } = await supabase
+        .from("erp_user_roles")
+        .delete()
+        .eq("user_id", userId);
+      if (delError) throw delError;
+
       const { error } = await supabase
         .from("erp_user_roles")
         .insert({ user_id: userId, role_id: roleId });
 
       if (error) throw error;
+      return userId;
     },
-    onSuccess: () => {
+    onSuccess: async (updatedUserId) => {
+      try {
+        localStorage.removeItem(`admin_roles_${updatedUserId}`);
+      } catch {}
+      if (updatedUserId === currentUser?.id) {
+        await refreshRoles();
+      }
       toast.success("Staff role updated successfully");
       queryClient.invalidateQueries({ queryKey: ["erp_staff_users"] });
+      queryClient.invalidateQueries({ queryKey: ["field_marketers_list"] });
       refetch();
     },
     onError: (err: any) => {
@@ -686,29 +715,41 @@ export const ErpStaffManager = () => {
                       </td>
 
                       <td className="py-4 px-4">
-                        <Badge
-                          variant="outline"
-                          className={
-                            isAdminRole
-                              ? "bg-blue-50 text-blue-700 border-blue-200 font-semibold"
-                              : isSales
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
-                              : "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
-                          }
-                        >
-                          {isSales ? "Salesman" : currentRoleName}
-                        </Badge>
+                        <div className="flex flex-wrap gap-1">
+                          {(staff.roles.length > 0 ? staff.roles : [{ id: "none", name: "None" }]).map((role) => {
+                            const rName = role.name || "None";
+                            const rSales = rName.toLowerCase() === "sales" || rName.toLowerCase() === "salesman";
+                            const rAdmin = rName.toLowerCase() === "admin";
+                            return (
+                              <Badge
+                                key={role.id}
+                                variant="outline"
+                                className={
+                                  rAdmin
+                                    ? "bg-blue-50 text-blue-700 border-blue-200 font-semibold"
+                                    : rSales
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
+                                    : "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
+                                }
+                              >
+                                {rSales ? "Salesman" : rName}
+                              </Badge>
+                            );
+                          })}
+                        </div>
                       </td>
 
                       <td className="py-4 px-4">
                         <div className="max-w-[200px]">
                           <Select
-                            defaultValue={
+                            value={
                               staff.roles[0]?.id ||
                               roles.find(
                                 (r) => r.name.toLowerCase() === currentRoleName.toLowerCase(),
-                              )?.id
+                              )?.id ||
+                              ""
                             }
+                            disabled={updateRoleMutation.isPending}
                             onValueChange={(newRoleId) =>
                               updateRoleMutation.mutate({
                                 userId: staff.id,

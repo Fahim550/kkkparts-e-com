@@ -13,9 +13,9 @@ export const ProtectedAdminRoute: React.FC<ProtectedAdminRouteProps> = ({
   children,
   allowedRoles,
 }) => {
-  const { user, loading, isStaff, isAdmin, hasAnyRole, isSalesman } = useAdminAuth();
+  const { user, loading, rolesLoading, isStaff, isAdmin, hasAnyRole, isSalesman } = useAdminAuth();
 
-  if (loading && !user) {
+  if ((loading && !user) || (user && rolesLoading)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
